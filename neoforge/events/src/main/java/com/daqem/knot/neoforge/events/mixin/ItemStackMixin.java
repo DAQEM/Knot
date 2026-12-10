@@ -5,7 +5,6 @@ import com.daqem.knot.events.common.item.ItemEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +28,7 @@ public abstract class ItemStackMixin {
             order = 900,
             cancellable = true
     )
-    private void onHurtAndBreak(int amount, ServerLevel level, LivingEntity player, Consumer<Item> onBreak, CallbackInfo ci) {
+    private void onHurtAndBreak(int amount, ServerLevel level, LivingEntity player, Consumer<ItemStack> onBreak, CallbackInfo ci) {
         if (player instanceof ServerPlayer serverPlayer) {
             MutableInt mutableDamage = new MutableInt(amount);
             EventResult eventResult = ItemEvent.HURT_ITEM.invoker().onHurtItem(serverPlayer, (ItemStack) (Object) this, mutableDamage);

@@ -14,7 +14,7 @@ import java.util.List;
 public abstract class DebugScreenOverlayMixin {
 
     @Inject(method = "extractLines", at = @At("HEAD"))
-    private void knot$onRenderLines(GuiGraphicsExtractor graphics, List<String> lines, boolean leftSide, CallbackInfo ci) {
+    private void knot$onRenderLines(GuiGraphicsExtractor graphics, List<String> lines, boolean leftSide, int scaledScreenWidth, CallbackInfo ci) {
         if (leftSide) {
             ClientHudEvent.DEBUG_TEXT_LEFT.invoker().onGatherDebugText(lines);
         } else {

@@ -6,6 +6,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
@@ -19,6 +21,7 @@ import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -64,14 +67,15 @@ public class NeoForgeKnotComponentsIngredient implements ICustomIngredient {
         if (stack.isEmpty()) return false;
         if (!base.test(stack)) return false;
 
-        for (var entry : components.entrySet()) {
-            var type = entry.getKey();
-            var value = entry.getValue();
-
-            if (value.isPresent()) {
-                if (!stack.has(type) || !stack.get(type).equals(value.get())) return false;
-            } else {
-                if (stack.has(type)) return false;
+        DataComponentPatch.SplitResult split = components.split();
+        for (TypedDataComponent<?> component : split.added()) {
+            if (!stack.has(component.type()) || !Objects.equals(stack.get(component.type()), component.value())) {
+                return false;
+            }
+        }
+        for (DataComponentType<?> removedType : split.removed()) {
+            if (stack.has(removedType)) {
+                return false;
             }
         }
         return true;

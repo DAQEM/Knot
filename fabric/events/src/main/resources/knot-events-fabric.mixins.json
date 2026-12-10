@@ -6,19 +6,16 @@
     "client.GuiGraphicsExtractorMixin"
   ],
   "mixins": [
-    "AxeItemMixin",
     "BlockBehaviourMixin",
     "BlockItemMixin",
+    "BlockTransformerMixin",
     "BucketItemMixin",
     "CommandsMixin",
-    "HoeItemMixin",
     "ItemStackMixin",
     "LivingEntityFabricMixin",
-    "MixinMixin",
     "PlayerAdvancementsMixin",
     "ServerExplosionMixin",
     "ServerPlayerGameModeMixin",
-    "ServerPlayerMixin",
     "compat.fallingtree.FallingTreeCommonsImplMixin",
     "compat.rightclickharvest.RightClickHarvestPlatformImplMixin"
   ],

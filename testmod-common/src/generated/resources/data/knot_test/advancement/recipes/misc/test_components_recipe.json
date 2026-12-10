@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "knot_test:test_components_recipe"
+        "recipes": "knot_test:test_components_recipe"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -10,10 +10,9 @@
     "client.GuiGraphicsExtractorMixin"
   ],
   "mixins": [
-    "AxeItemMixin",
     "BlockBehaviourMixin",
+    "BlockTransformerMixin",
     "BucketItemMixin",
-    "HoeItemMixin",
     "ItemStackMixin",
     "ServerExplosionMixin"
   ]

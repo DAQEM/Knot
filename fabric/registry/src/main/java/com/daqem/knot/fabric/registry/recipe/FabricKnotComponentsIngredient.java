@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Objects;
 import java.util.stream.Stream;
 
 public class FabricKnotComponentsIngredient implements CustomIngredient {
@@ -34,14 +37,15 @@ public class FabricKnotComponentsIngredient implements CustomIngredient {
         if (!base.test(stack)) return false;
 
         // Non-strict matching: check if the components in the patch match the stack
-        for (var entry : components.entrySet()) {
-            var type = entry.getKey();
-            var value = entry.getValue();
-
-            if (value.isPresent()) {
-                if (!stack.has(type) || !stack.get(type).equals(value.get())) return false;
-            } else {
-                if (stack.has(type)) return false;
+        DataComponentPatch.SplitResult split = components.split();
+        for (TypedDataComponent<?> component : split.added()) {
+            if (!stack.has(component.type()) || !Objects.equals(stack.get(component.type()), component.value())) {
+                return false;
+            }
+        }
+        for (DataComponentType<?> removedType : split.removed()) {
+            if (stack.has(removedType)) {
+                return false;
             }
         }
         return true;

@@ -18,11 +18,11 @@ import java.util.List;
 public abstract class GuiGraphicsExtractorMixin {
 
     @Inject(
-            method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;)V",
+            method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void knot$onRenderTooltipHead(Font font, List<ClientTooltipComponent> components, int x, int y, ClientTooltipPositioner positioner, @Nullable Identifier background, CallbackInfo ci) {
+    private void knot$onRenderTooltipHead(Font font, List<ClientTooltipComponent> components, int x, int y, ClientTooltipPositioner positioner, @Nullable Identifier background, boolean extraSpaceAfterFirstLine, CallbackInfo ci) {
         if (ClientTooltipEvent.BEFORE_RENDER.invoker().onBeforeRenderTooltip((GuiGraphicsExtractor) (Object) this, components, x, y).cancelsEvent()) {
             ci.cancel();
         }
