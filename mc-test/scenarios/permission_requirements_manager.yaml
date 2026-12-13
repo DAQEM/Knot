@@ -1,0 +1,101 @@
+# Permission node requirements that are decided by a permission manager: PermissionCheckEvent of
+# fabric-permissions-api on Fabric, and a custom IPermissionHandler on NeoForge.
+name: knot_permission_requirements_manager
+topology:
+  server: true
+  clients: [bob]
+
+setup:
+  # Selects the handler on NeoForge, which only reads it on startup. Fabric ignores the file.
+  - fs.write:
+      path: "config/neoforge-synced.toml"
+      content: "permissionHandler = \"knot_test:permissions\"\n"
+      scope: server
+  - server.restart: {}
+  - server.audit_mixins: {}
+  - client.bob.audit_mixins: {}
+  - client.bob.connect: {}
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: grant_to_non_operator
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: before }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator allow" }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.full_node allow" }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.everyone.other allow" }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: operator }
+      - server.run_command: { command: "knot_perm_full_node", as_player: "bob", save_as: full }
+      - server.run_command: { command: "knot_perm_full_node_default", as_player: "bob", save_as: undecided }
+      - server.run_command: { command: "knot_test check_perm bob command.operator", save_as: dynamic }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator unset" }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.full_node unset" }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.everyone.other unset" }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: after }
+      - assert:
+          expr: "before.success == false && operator.success == true && full.success == true"
+          message: "A granted node must pass without operator status"
+      - assert:
+          expr: "undecided.success == false && after.success == false"
+          message: "Nodes without a decision must use the fallback level"
+      - assert:
+          expr: "dynamic.result == 1"
+          message: "hasPermission must agree with the requirement"
+
+  - name: denial_of_level_all_node
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: before }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.everyone deny" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: denied }
+      - server.run_command: { command: "op bob" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: denied_operator }
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm_everyone", save_as: console }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.everyone unset" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: after }
+      - assert:
+          expr: "before.success == true && denied.success == false && denied_operator.success == false && after.success == true"
+          message: "A denied node must fail, also for operators"
+      - assert:
+          expr: "console.success == true"
+          message: "Decisions for a player must not affect the console"
+
+  - name: client_can_run_granted_command
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator allow" }
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_perm runs", save_as: runs_before }
+      - client.bob.chat.send: { message: "/knot_perm_operator" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_perm runs", save_as: runs_after }
+          expr: "runs_after.result == runs_before.result + 1"
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator unset" }
+
+  - name: decisions_survive_reload_and_late_nodes_use_the_fallback
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm register_late_command" }
+      - server.datapack.reload: { save_as: reload }
+      - assert:
+          expr: "reload.ok == true"
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator allow" }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: granted }
+      - server.run_command: { command: "knot_perm set bob knot_test.command.operator unset" }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: fallback }
+      - assert:
+          expr: "granted.success == true && fallback.success == false"
+          message: "Nodes must still resolve after the commands were registered again by /reload"
+      - server.run_command: { command: "knot_perm_late", as_player: "bob", save_as: late_denied }
+      - server.run_command: { command: "op bob" }
+      - server.run_command: { command: "knot_perm_late", as_player: "bob", save_as: late_allowed }
+      - server.run_command: { command: "deop bob" }
+      - assert:
+          expr: "late_denied.success == false && late_allowed.success == true"
+          message: "Nodes that first appear on /reload must use the fallback level"

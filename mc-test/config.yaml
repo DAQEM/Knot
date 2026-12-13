@@ -10,6 +10,7 @@ launcher:
   loader_extra_mods:
     fabric:
       - "net.fabricmc.fabric-api:fabric-api:0.169.4+26.4"
+      - "me.lucko:fabric-permissions-api:0.7.2"
 server_properties:
   pvp: "true"
 error_policy:
