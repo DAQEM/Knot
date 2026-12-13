@@ -4,6 +4,21 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [23.2.12] - 2026-12-13
+
+### Added
+- Added permission node requirements for commands. Minecraft 26.4 only accepts `PermissionProviderCheck` in `.requires(...)` and crashes on predicates such as `source -> API.hasPermission(source, "command.fly")`. Use these instead:
+  - `Knot#requirePermission(String)` and `Knot#requirePermission(String, PermissionLevel)`, which prefix the node with the mod id.
+  - `PermissionsService#require(String)` and `PermissionsService#require(String, PermissionLevel)` (`Knot.PERMISSIONS`), which take the full node.
+  - The fallback level defaults to `PermissionLevel.GAMEMASTERS`. The console, command blocks and functions are checked against the fallback level.
+- Added the `knot:permission_node` permission check type, so these requirements are included in command reports.
+
+### Changed
+- `ServerPlayer#permissions()` now returns a `LevelBasedPermissionSet` that carries the player. The permission level and the result of permission checks are unchanged.
+
+### Fixed
+- Permission nodes that are used in a command requirement are now registered through `PermissionGatherEvent.Nodes` on NeoForge, so permission managers can decide on them. Nodes that are only checked with `hasPermission` are still not registered and keep using the operator level on NeoForge.
+
 ## [23.2.11] - 2026-12-13
 
 ### Changed

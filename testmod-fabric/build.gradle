@@ -14,6 +14,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
     implementation project(':fabric-core')
+    implementation "me.lucko:fabric-permissions-api:${fabric_permissions_api_version}"
 
     compileOnly(project(':testmod-common')) {
         attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common') }

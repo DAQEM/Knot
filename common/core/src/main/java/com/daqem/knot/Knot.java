@@ -19,6 +19,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -132,6 +134,32 @@ public class Knot {
 
     public boolean hasPermission(ServerPlayer player, String permissionNode, PermissionLevel fallbackLevel) {
         return PERMISSIONS.check(player, this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    /**
+     * Creates a command requirement for a permission node of this mod. Defaults to level 2.
+     * <pre>
+     * Commands.literal("fly").requires(MyMod.API.requirePermission("command.fly"))
+     * </pre>
+     *
+     * @param permissionNode The permission node without the mod id (e.g., "command.fly").
+     * @return A requirement to pass to {@code .requires(...)}.
+     * @see PermissionsService#require(String, PermissionLevel)
+     */
+    public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode) {
+        return PERMISSIONS.require(this.modId + "." + permissionNode);
+    }
+
+    /**
+     * Creates a command requirement for a permission node of this mod.
+     *
+     * @param permissionNode The permission node without the mod id (e.g., "command.fly").
+     * @param fallbackLevel  The OP level to fall back to if no permission manager decides on the node.
+     * @return A requirement to pass to {@code .requires(...)}.
+     * @see PermissionsService#require(String, PermissionLevel)
+     */
+    public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode, PermissionLevel fallbackLevel) {
+        return PERMISSIONS.require(this.modId + "." + permissionNode, fallbackLevel);
     }
 
     public <T> Registry<T> createRegistry(net.minecraft.core.Registry<T> registry) {

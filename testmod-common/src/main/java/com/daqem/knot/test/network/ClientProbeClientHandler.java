@@ -7,6 +7,7 @@ import com.daqem.knot.networking.ClientboundContext;
 import com.daqem.knot.test.client.TestAssetReloadListener;
 import com.daqem.knot.test.client.TestClientEventTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -105,6 +106,14 @@ public final class ClientProbeClientHandler {
             boolean cancel = Boolean.parseBoolean(action.substring("set_cancel_screen:".length()));
             TestClientEventTracker.setCancelScreenOpen(cancel);
             return "cancel_screen=" + cancel;
+        }
+        if (action.startsWith("click_command:")) {
+            // Runs a command like a click event does. Opens a confirmation screen when it is restricted or unknown.
+            if (mc.getConnection() == null) {
+                return "error=no_connection";
+            }
+            mc.getConnection().sendUnattendedCommand(action.substring("click_command:".length()), null);
+            return "confirm=" + (mc.gui.screen() instanceof ConfirmScreen);
         }
         if (action.equals("item_overrides")) {
             return testItemOverrides(mc);

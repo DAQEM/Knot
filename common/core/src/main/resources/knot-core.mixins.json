@@ -4,7 +4,8 @@
   "package": "com.daqem.knot.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "MixinItem"
+    "MixinItem",
+    "ServerPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
