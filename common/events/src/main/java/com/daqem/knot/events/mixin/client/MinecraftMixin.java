@@ -4,6 +4,8 @@ import com.daqem.knot.events.client.*;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.platform.WindowEventHandler;
 import net.minecraft.client.Minecraft;
@@ -75,7 +77,7 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     }
 
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V",
+            method = {"disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", "clearClientLevel"},
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Gui;onDisconnected()V",
@@ -107,16 +109,39 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
             method = "setScreen",
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = 181)
     )
-    private void knot$wrapScreenChange(Minecraft instance, Screen newScreen, Operation<Void> original, @Local(argsOnly = true) LocalRef<Screen> screenRef) {
+    private void knot$wrapScreenChange(Minecraft instance, Screen newScreen, Operation<Void> original, @Local(argsOnly = true) LocalRef<Screen> screenRef, @Share("alreadyOpened") LocalBooleanRef alreadyOpened) {
+        Screen currentScreen = this.screen;
         MutableObject<Screen> screenWrapper = new MutableObject<>(newScreen);
 
-        if (ClientScreenEvent.BEFORE_OPEN.invoker().onBeforeOpen(this.screen, screenWrapper).cancelsEvent()) {
+        boolean cancelled = ClientScreenEvent.BEFORE_OPEN.invoker().onBeforeOpen(currentScreen, screenWrapper).cancelsEvent();
+        boolean changedByListener = this.screen != currentScreen;
+
+        if (cancelled) {
+            alreadyOpened.set(changedByListener);
             screenRef.set(this.screen);
             return;
         }
 
+        if (changedByListener && this.screen != null) {
+            this.screen.removed();
+        }
+
         screenRef.set(screenWrapper.getValue());
         original.call(instance, screenWrapper.getValue());
+    }
+
+    /**
+     * A listener that cancels the event and calls {@link Minecraft#setScreen(Screen)} itself has already initialized its screen.
+     */
+    @Inject(
+            method = "setScreen",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = 181, shift = At.Shift.AFTER),
+            cancellable = true
+    )
+    private void knot$skipSecondInit(CallbackInfo ci, @Share("alreadyOpened") LocalBooleanRef alreadyOpened) {
+        if (alreadyOpened.get()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z", ordinal = 1))

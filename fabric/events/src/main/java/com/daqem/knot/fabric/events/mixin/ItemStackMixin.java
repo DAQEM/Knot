@@ -64,6 +64,8 @@ public abstract class ItemStackMixin {
             )
     )
     private void knot$onItemBreak(int damage, ServerLevel level, ServerPlayer player, Consumer<Item> onBreak, CallbackInfo ci) {
-        ItemEvent.ITEM_BREAK.invoker().onItemBreak(player, (ItemStack) (Object) this);
+        if (player != null) {
+            ItemEvent.ITEM_BREAK.invoker().onItemBreak(player, (ItemStack) (Object) this);
+        }
     }
 }

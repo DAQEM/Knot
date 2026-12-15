@@ -59,4 +59,20 @@ public abstract class ItemStackMixin {
             this.knot$damage = null;
         }
     }
+
+    /**
+     * {@code PlayerDestroyItemEvent} is not used, as it is also fired for used up stacks and not for every broken item.
+     */
+    @Inject(
+            method = "hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"
+            )
+    )
+    private void knot$onItemBreak(int damage, ServerLevel level, LivingEntity entity, Consumer<Item> onBreak, CallbackInfo ci) {
+        if (entity instanceof ServerPlayer player) {
+            ItemEvent.ITEM_BREAK.invoker().onItemBreak(player, (ItemStack) (Object) this);
+        }
+    }
 }

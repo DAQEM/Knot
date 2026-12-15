@@ -33,7 +33,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -231,13 +230,6 @@ public class NeoForgeEventHooks {
         EventResult eventResult = ItemEvent.DROP_ITEM.invoker().onDropItem(event.getPlayer(), event.getEntity());
         if (eventResult.cancelsEvent()) {
             event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onDestroyItem(PlayerDestroyItemEvent event) {
-        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            ItemEvent.ITEM_BREAK.invoker().onItemBreak(serverPlayer, event.getOriginal());
         }
     }
 

@@ -4,6 +4,15 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.2.0-PR2] - 2026-12-15
+
+### Fixed
+- `SCREEN_BEFORE_OPEN`: a screen that a listener opens with `Minecraft#setScreen` is no longer initialized twice when the listener cancels the event. If the listener does not cancel, its screen now gets `removed()` before the requested screen opens.
+- `CLIENT_LEVEL_LOAD` and `CLIENT_LEVEL_UNLOAD` no longer fire twice on NeoForge.
+- `CLIENT_LEVEL_UNLOAD` now also fires on Fabric when a server sends the client back to the configuration phase, as it already did on NeoForge.
+- `ITEM_BREAK` on NeoForge now fires once for every item that a player breaks, including armor and direct `ItemStack#hurtAndBreak` calls. It no longer fires when a stack is only used up, such as when placing the last block.
+- `ITEM_BREAK` on Fabric no longer fires with a `null` player when a dispenser or mob breaks an item.
+
 ## [9.2.0-PR1] - 2026-12-15
 
 Backport of Knot 23.2.12 (Minecraft 26.4) to Minecraft 1.21.1. The modules, services, registries, networking and events of 26.4 are kept, except for the API differences below.
