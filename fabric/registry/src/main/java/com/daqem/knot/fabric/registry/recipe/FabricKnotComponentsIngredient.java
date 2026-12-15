@@ -1,25 +1,23 @@
 package com.daqem.knot.fabric.registry.recipe;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.Item;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
 
 public class FabricKnotComponentsIngredient implements CustomIngredient {
 
@@ -32,7 +30,7 @@ public class FabricKnotComponentsIngredient implements CustomIngredient {
     }
 
     @Override
-    public boolean test(@NonNull ItemStack stack) {
+    public boolean test(@NotNull ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (!base.test(stack)) return false;
 
@@ -52,8 +50,12 @@ public class FabricKnotComponentsIngredient implements CustomIngredient {
     }
 
     @Override
-    public @NonNull Stream<Holder<Item>> items() {
-        return base.items();
+    public @NotNull List<ItemStack> getMatchingStacks() {
+        return Arrays.stream(base.getItems()).map(stack -> {
+            ItemStack matching = stack.copy();
+            matching.applyComponents(components);
+            return matching;
+        }).toList();
     }
 
     @Override
@@ -62,27 +64,23 @@ public class FabricKnotComponentsIngredient implements CustomIngredient {
     }
 
     @Override
-    public @NonNull SlotDisplay display() {
-        // Explicitly map as <SlotDisplay> to satisfy the List<SlotDisplay> requirement
-        return new SlotDisplay.Composite(base.items().<SlotDisplay>map(holder -> {
-            ItemStackTemplate template = new ItemStackTemplate(holder, 1, components);
-            return new SlotDisplay.ItemStackSlotDisplay(template);
-        }).toList());
-    }
-
-    @Override
-    public @NonNull CustomIngredientSerializer<?> getSerializer() {
+    public @NotNull CustomIngredientSerializer<?> getSerializer() {
         return Serializer.INSTANCE;
     }
 
     public static class Serializer implements CustomIngredientSerializer<FabricKnotComponentsIngredient> {
         public static final Serializer INSTANCE = new Serializer();
-        public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "components");
+        public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "components");
 
-        private static final MapCodec<FabricKnotComponentsIngredient> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-                Ingredient.CODEC.fieldOf("base").forGetter(i -> i.base),
-                DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(i -> i.components)
-        ).apply(inst, FabricKnotComponentsIngredient::new));
+        private static final MapCodec<FabricKnotComponentsIngredient> ALLOW_EMPTY_CODEC = createCodec(Ingredient.CODEC);
+        private static final MapCodec<FabricKnotComponentsIngredient> DISALLOW_EMPTY_CODEC = createCodec(Ingredient.CODEC_NONEMPTY);
+
+        private static MapCodec<FabricKnotComponentsIngredient> createCodec(Codec<Ingredient> ingredientCodec) {
+            return RecordCodecBuilder.mapCodec(inst -> inst.group(
+                    ingredientCodec.fieldOf("base").forGetter(i -> i.base),
+                    DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(i -> i.components)
+            ).apply(inst, FabricKnotComponentsIngredient::new));
+        }
 
         private static final StreamCodec<RegistryFriendlyByteBuf, FabricKnotComponentsIngredient> STREAM_CODEC = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC, i -> i.base,
@@ -91,17 +89,17 @@ public class FabricKnotComponentsIngredient implements CustomIngredient {
         );
 
         @Override
-        public @NonNull Identifier getIdentifier() {
+        public @NotNull ResourceLocation getIdentifier() {
             return ID;
         }
 
         @Override
-        public @NonNull MapCodec<FabricKnotComponentsIngredient> getCodec() {
-            return CODEC;
+        public @NotNull MapCodec<FabricKnotComponentsIngredient> getCodec(boolean allowEmpty) {
+            return allowEmpty ? ALLOW_EMPTY_CODEC : DISALLOW_EMPTY_CODEC;
         }
 
         @Override
-        public @NonNull StreamCodec<RegistryFriendlyByteBuf, FabricKnotComponentsIngredient> getStreamCodec() {
+        public @NotNull StreamCodec<RegistryFriendlyByteBuf, FabricKnotComponentsIngredient> getPacketCodec() {
             return STREAM_CODEC;
         }
     }

@@ -5,7 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record StackSizeCondition(int min, int max) implements ItemOverrideCondition {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "stack_size");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "stack_size");
 
     public static final MapCodec<StackSizeCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.INT.optionalFieldOf("min", 1).forGetter(StackSizeCondition::min),
@@ -21,7 +21,7 @@ public record StackSizeCondition(int min, int max) implements ItemOverrideCondit
     ).apply(instance, StackSizeCondition::new));
 
     @Override
-    public Identifier getTypeId() {
+    public ResourceLocation getTypeId() {
         return ID;
     }
 

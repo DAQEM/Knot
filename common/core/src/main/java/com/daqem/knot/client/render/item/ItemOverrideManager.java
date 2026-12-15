@@ -7,7 +7,7 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -23,33 +23,70 @@ import org.jetbrains.annotations.Nullable;
 import java.io.BufferedReader;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 public class ItemOverrideManager extends SimplePreparableReloadListener<List<ItemOverride>> {
 
     private final Map<Item, List<ItemOverride>> overrides = new ConcurrentHashMap<>();
 
-    @Override
-    protected @NotNull List<ItemOverride> prepare(ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
-        List<ItemOverride> parsedOverrides = new ArrayList<>();
+    /**
+     * The context of the model lookup that is in progress. The game only passes it along when the model is rendered.
+     */
+    private static ItemDisplayContext displayContext = ItemDisplayContext.NONE;
 
-        Map<Identifier, Resource> resourceMap = resourceManager.listResources("knot/item_overrides",
+    public static ItemDisplayContext getDisplayContext() {
+        return displayContext;
+    }
+
+    public static <T> T withDisplayContext(ItemDisplayContext context, Supplier<T> lookup) {
+        ItemDisplayContext previous = displayContext;
+        displayContext = context;
+        try {
+            return lookup.get();
+        } finally {
+            displayContext = previous;
+        }
+    }
+
+    /**
+     * Finds the models used by the overrides in the given resources. Models are baked before the overrides are applied.
+     */
+    public static Set<ResourceLocation> findModels(ResourceManager resourceManager) {
+        Set<ResourceLocation> models = new LinkedHashSet<>();
+        // Invalid overrides are reported when the overrides themselves are loaded.
+        load(resourceManager, (location, exception) -> {
+        }).forEach(override -> models.add(override.model()));
+        return models;
+    }
+
+    private static List<ItemOverride> load(ResourceManager resourceManager, BiConsumer<ResourceLocation, Exception> errorHandler) {
+        List<ItemOverride> parsedOverrides = new ArrayList<>();
+        Map<ResourceLocation, Resource> resourceMap = resourceManager.listResources("knot/item_overrides",
                 (resourceLocation) -> resourceLocation.getPath().endsWith(".json"));
 
-        for (Map.Entry<Identifier, Resource> entry : resourceMap.entrySet()) {
-            Identifier location = entry.getKey();
+        for (Map.Entry<ResourceLocation, Resource> entry : resourceMap.entrySet()) {
+            ResourceLocation location = entry.getKey();
             try (BufferedReader reader = entry.getValue().openAsReader()) {
                 JsonElement jsonElement = GsonHelper.parse(reader);
                 ItemOverride override = ItemOverride.CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow();
                 parsedOverrides.add(override);
             } catch (Exception e) {
-                KnotMod.API.error("Parsing error loading item override {}", location, e);
+                errorHandler.accept(location, e);
             }
         }
-
         return parsedOverrides;
+    }
+
+    @Override
+    protected @NotNull List<ItemOverride> prepare(@NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
+        return load(resourceManager, (location, exception) ->
+                KnotMod.API.error("Parsing error loading item override {}", location, exception));
     }
 
     @Override
@@ -68,7 +105,7 @@ public class ItemOverrideManager extends SimplePreparableReloadListener<List<Ite
     }
 
     @Nullable
-    public Identifier getOverrideModel(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
+    public ResourceLocation getOverrideModel(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
         List<ItemOverride> itemOverrides = this.overrides.get(stack.getItem());
 
         if (itemOverrides != null) {

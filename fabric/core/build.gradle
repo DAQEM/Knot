@@ -1,6 +1,6 @@
 plugins {
     id 'multiloader-common'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 apply from: rootProject.file("gradle/scripts/publishing.gradle")
@@ -13,10 +13,14 @@ configurations {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
-    compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
-    compileOnly "me.lucko:fabric-permissions-api:${fabric_permissions_api_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+    modCompileOnly "me.lucko:fabric-permissions-api:${fabric_permissions_api_version}"
 
     def submodules = [
             ':common-api', ':common-core', ':common-networking', ':common-events', ':common-registry',
@@ -52,7 +56,11 @@ tasks.named('sourcesJar', Jar) {
 sourceSets {
     main {
         resources {
-            srcDir project(':common-core').file('src/main/resources')
+            // Loom only adds the refmap to the mixin configs it finds in the source set, so every submodule has to be listed
+            ['common/api', 'common/core', 'common/networking', 'common/events', 'common/registry',
+             'fabric/networking', 'fabric/events', 'fabric/registry'].each {
+                srcDir rootProject.file("${it}/src/main/resources")
+            }
         }
     }
 }
@@ -61,6 +69,10 @@ loom {
     def aw = project(':common-core').file("src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
         accessWidenerPath.set(aw)
+    }
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName.set("${mod_id}.refmap.json")
     }
     runs {
         client {

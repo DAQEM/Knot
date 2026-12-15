@@ -4,10 +4,10 @@ import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
 import com.daqem.knot.events.EventResult;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.ParseBox;
 import org.apache.commons.lang3.mutable.MutableObject;
 
 public interface ServerCommandEvent {
@@ -31,6 +31,6 @@ public interface ServerCommandEvent {
          * @param exception A mutable reference to an exception, if one occurred during parsing.
          * @return EventResult.INTERRUPT to cancel command execution.
          */
-        EventResult onPerform(MutableObject<ParseBox.Result> results, MutableObject<Throwable> exception);
+        EventResult onPerform(MutableObject<ParseResults<CommandSourceStack>> results, MutableObject<Throwable> exception);
     }
 }

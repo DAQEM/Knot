@@ -1,0 +1,45 @@
+name: Publish Snapshot
+
+on:
+    push:
+        branches: ["1.21.1-snapshot"]
+
+permissions:
+    contents: read
+
+jobs:
+    publish-snapshot:
+        runs-on: ubuntu-latest
+
+        env:
+            MAVEN_USER: ${{ secrets.MAVEN_USER }}
+            MAVEN_PASS: ${{ secrets.MAVEN_PASS }}
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v3
+
+            - name: Set up JDK 21
+              uses: actions/setup-java@v3
+              with:
+                  java-version: "21"
+                  distribution: "temurin"
+
+            - name: Grant Permissions to gradlew
+              run: chmod +x gradlew
+
+            # Only versions with -PR go to the snapshots repository
+            - name: Verify snapshot version
+              run: |
+                  VERSION_NAME="$(./gradlew -q :common-core:printVersionName --no-daemon)"
+                  echo "Version: $VERSION_NAME"
+                  case "$VERSION_NAME" in
+                      *-PR*) ;;
+                      *) echo "::error::Snapshot versions must contain -PR"; exit 1 ;;
+                  esac
+
+            - name: Build Jars
+              run: ./gradlew build --no-daemon
+
+            - name: Publish to DAQEM Maven snapshots
+              run: ./gradlew publish --no-daemon

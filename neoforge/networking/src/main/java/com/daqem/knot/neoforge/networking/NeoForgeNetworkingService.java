@@ -23,7 +23,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-@EventBusSubscriber(modid = Constants.MOD_ID)
+@EventBusSubscriber(modid = Constants.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public class NeoForgeNetworkingService implements NetworkingService {
 
     private static final List<Consumer<RegisterPayloadHandlersEvent>> PENDING_REGISTRATIONS = new ArrayList<>();
@@ -50,7 +50,7 @@ public class NeoForgeNetworkingService implements NetworkingService {
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientHandlerIsolator.sendToServer(payload);
         }
     }
@@ -74,7 +74,7 @@ public class NeoForgeNetworkingService implements NetworkingService {
 
     @Override
     public boolean canSendToServer(CustomPacketPayload.Type<?> type) {
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             return ClientHandlerIsolator.canSendToServer(type);
         }
         return false;
@@ -86,7 +86,7 @@ public class NeoForgeNetworkingService implements NetworkingService {
         }
 
         static void sendToServer(CustomPacketPayload payload) {
-            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(payload);
+            PacketDistributor.sendToServer(payload);
         }
 
         static boolean canSendToServer(CustomPacketPayload.Type<?> type) {

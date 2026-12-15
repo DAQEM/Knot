@@ -1,7 +1,7 @@
 package com.daqem.knot.test.client.screen;
 
 import com.daqem.knot.test.menu.BoxOfSecretsMenu;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,16 +16,16 @@ public class BoxOfSecretsScreen extends AbstractContainerScreen<@NotNull BoxOfSe
     }
 
     @Override
-    public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
-        super.extractBackground(graphics);
+    protected void renderBg(@NotNull GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF000000);
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        this.renderTooltip(graphics, mouseX, mouseY);
 
         String coordText = "Opened at: " + menu.getPos().toShortString();
-        graphics.text(this.font, coordText, leftPos + 8, topPos + 6, 0x404040, false);
+        graphics.drawString(this.font, coordText, leftPos + 8, topPos + 6, 0x404040, false);
     }
 }

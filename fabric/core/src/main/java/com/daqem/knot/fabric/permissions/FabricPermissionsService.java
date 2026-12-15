@@ -3,9 +3,8 @@ package com.daqem.knot.fabric.permissions;
 import com.daqem.knot.permissions.PermissionsService;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 
 public class FabricPermissionsService implements PermissionsService {
 
@@ -13,35 +12,35 @@ public class FabricPermissionsService implements PermissionsService {
 
     @Override
     public boolean check(CommandSourceStack source, String permissionNode) {
-        return check(source, permissionNode, PermissionLevel.GAMEMASTERS);
+        return check(source, permissionNode, Commands.LEVEL_GAMEMASTERS);
     }
 
     @Override
-    public boolean check(CommandSourceStack source, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean check(CommandSourceStack source, String permissionNode, int fallbackLevel) {
         if (PERMISSIONS_API_LOADED) {
             try {
                 return me.lucko.fabric.api.permissions.v0.Permissions.check(source, permissionNode, fallbackLevel);
             } catch (Exception t) {
-                return source.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+                return source.hasPermission(fallbackLevel);
             }
         }
-        return source.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+        return source.hasPermission(fallbackLevel);
     }
 
     @Override
     public boolean check(ServerPlayer player, String permissionNode) {
-        return check(player, permissionNode, PermissionLevel.GAMEMASTERS);
+        return check(player, permissionNode, Commands.LEVEL_GAMEMASTERS);
     }
 
     @Override
-    public boolean check(ServerPlayer player, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean check(ServerPlayer player, String permissionNode, int fallbackLevel) {
         if (PERMISSIONS_API_LOADED) {
             try {
                 return me.lucko.fabric.api.permissions.v0.Permissions.check(player, permissionNode, fallbackLevel);
             } catch (Exception t) {
-                return player.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+                return player.hasPermissions(fallbackLevel);
             }
         }
-        return player.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+        return player.hasPermissions(fallbackLevel);
     }
 }

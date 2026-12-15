@@ -4,7 +4,7 @@ import com.daqem.knot.api.Constants;
 import com.daqem.knot.neoforge.registry.recipe.NeoForgeKnotComponentsIngredient;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-@EventBusSubscriber(modid = Constants.MOD_ID)
+@EventBusSubscriber(modid = Constants.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public class NeoForgeRegistrar implements Registrar {
 
     private static final List<NeoForgeRegistry<?>> REGISTRIES = new ArrayList<>();
@@ -35,7 +35,7 @@ public class NeoForgeRegistrar implements Registrar {
 
         if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.INGREDIENT_TYPES)) {
             event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, helper ->
-                    helper.register(Identifier.fromNamespaceAndPath("knot", "components"), NeoForgeKnotComponentsIngredient.TYPE));
+                    helper.register(ResourceLocation.fromNamespaceAndPath("knot", "components"), NeoForgeKnotComponentsIngredient.TYPE));
         }
     }
 }

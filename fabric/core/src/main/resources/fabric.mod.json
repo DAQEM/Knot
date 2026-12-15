@@ -36,6 +36,8 @@
   "accessWidener": "knot.accesswidener",
   "depends": {
     "fabric-api": ">=${fabric_version}",
-    "minecraft": ">=${minecraft_version}"
+    "fabricloader": ">=0.16.10",
+    "java": ">=21",
+    "minecraft": "${minecraft_version}"
   }
 }

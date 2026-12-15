@@ -11,7 +11,7 @@ import com.mojang.serialization.RecordBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 
 public record ComponentCondition<T>(DataComponentType<T> componentType, Optional<T> matchValue) implements ItemOverrideCondition {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "component");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "component");
 
     public static final MapCodec<ComponentCondition<?>> CODEC = new MapCodec<>() {
         @Override
@@ -38,14 +38,14 @@ public record ComponentCondition<T>(DataComponentType<T> componentType, Optional
                 return DataResult.error(() -> "Missing 'component' field");
             }
 
-            return Identifier.CODEC.decode(ops, componentObj).flatMap(idPair -> {
-                Identifier id = idPair.getFirst();
+            return ResourceLocation.CODEC.decode(ops, componentObj).flatMap(idPair -> {
+                ResourceLocation id = idPair.getFirst();
 
-                var typeHolder = BuiltInRegistries.DATA_COMPONENT_TYPE.get(id);
-                if (typeHolder.isEmpty()) {
+                var componentType = BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(id);
+                if (componentType.isEmpty()) {
                     return DataResult.error(() -> "Unknown component: " + id);
                 }
-                DataComponentType<?> type = typeHolder.get().value();
+                DataComponentType<?> type = componentType.get();
 
                 V valueObj = input.get("value");
                 if (valueObj == null) {
@@ -67,8 +67,8 @@ public record ComponentCondition<T>(DataComponentType<T> componentType, Optional
 
         @Override
         public <V> RecordBuilder<V> encode(ComponentCondition<?> input, DynamicOps<V> ops, RecordBuilder<V> prefix) {
-            Identifier id = Objects.requireNonNull(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(input.componentType()), "Unregistered component type");
-            prefix.add("component", Identifier.CODEC.encodeStart(ops, id).getOrThrow());
+            ResourceLocation id = Objects.requireNonNull(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(input.componentType()), "Unregistered component type");
+            prefix.add("component", ResourceLocation.CODEC.encodeStart(ops, id).getOrThrow());
 
             if (input.matchValue().isPresent()) {
                 encodeValue(input, ops, prefix);
@@ -93,7 +93,7 @@ public record ComponentCondition<T>(DataComponentType<T> componentType, Optional
     }
 
     @Override
-    public Identifier getTypeId() {
+    public ResourceLocation getTypeId() {
         return ID;
     }
 

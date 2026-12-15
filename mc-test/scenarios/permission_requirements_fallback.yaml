@@ -81,46 +81,18 @@ cases:
       - assert:
           expr: "allowed.result == 1"
 
-  - name: click_events_only_ask_confirmation_for_restricted_commands
+  - name: click_events_run_commands
     steps:
       - server.run_command: { command: "op bob" }
       - server.wait_ticks: { ticks: 10 }
       - server.run_command: { command: "knot_perm runs", save_as: before }
       - server.run_command: { command: "knot_test client_probe bob click_everyone click_command:knot_perm_everyone" }
-      - wait_until:
-          timeout_ticks: 40
-          interval_ticks: 2
-          actor: server
-          call:
-            server.run_command: { command: "knot_test client_probe_result click_everyone", save_as: click_everyone }
-          expr: "click_everyone.result >= 1"
-      - assert:
-          expr: "click_everyone.output[0] contains 'confirm=false'"
-          message: "Fallback level ALL must not be sent to clients as restricted"
-      - wait_until:
-          timeout_ticks: 40
-          interval_ticks: 2
-          actor: server
-          call:
-            server.run_command: { command: "knot_perm runs", save_as: after }
-          expr: "after.result == before.result + 1"
       - server.run_command: { command: "knot_test client_probe bob click_operator click_command:knot_perm_operator" }
       - wait_until:
           timeout_ticks: 40
           interval_ticks: 2
           actor: server
           call:
-            server.run_command: { command: "knot_test client_probe_result click_operator", save_as: click_operator }
-          expr: "click_operator.result >= 1"
-      - client.bob.screen.close: {}
+            server.run_command: { command: "knot_perm runs", save_as: after }
+          expr: "after.result == before.result + 2"
       - server.run_command: { command: "deop bob" }
-      - assert:
-          expr: "click_operator.output[0] contains 'confirm=true'"
-          message: "Higher fallback levels must be sent to clients as restricted"
-
-  - name: requirements_are_included_in_the_command_report
-    steps:
-      - server.run_command: { command: "knot_perm report", save_as: report }
-      - assert:
-          expr: "report.result == 1 && report.output[0] contains 'knot:permission_node'"
-          message: "The requirement must serialize with its registered type"

@@ -7,20 +7,19 @@ import com.daqem.knot.networking.ClientboundContext;
 import com.daqem.knot.test.client.TestAssetReloadListener;
 import com.daqem.knot.test.client.TestClientEventTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Unit;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -108,12 +107,11 @@ public final class ClientProbeClientHandler {
             return "cancel_screen=" + cancel;
         }
         if (action.startsWith("click_command:")) {
-            // Runs a command like a click event does. Opens a confirmation screen when it is restricted or unknown.
+            // Runs a command like a click event does.
             if (mc.getConnection() == null) {
                 return "error=no_connection";
             }
-            mc.getConnection().sendUnattendedCommand(action.substring("click_command:".length()), null);
-            return "confirm=" + (mc.gui.screen() instanceof ConfirmScreen);
+            return "sent=" + mc.getConnection().sendUnsignedCommand(action.substring("click_command:".length()));
         }
         if (action.equals("item_overrides")) {
             return testItemOverrides(mc);
@@ -166,9 +164,9 @@ public final class ClientProbeClientHandler {
         // 5. DisplayContext: iron_ingot in GUI -> minecraft:emerald; in GROUND -> null
         total++;
         ItemStack ingot = new ItemStack(Items.IRON_INGOT);
-        Identifier guiModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GUI);
-        Identifier groundModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GROUND);
-        if (Identifier.parse("minecraft:emerald").equals(guiModel) && groundModel == null) {
+        ResourceLocation guiModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GUI);
+        ResourceLocation groundModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GROUND);
+        if (ResourceLocation.parse("minecraft:emerald").equals(guiModel) && groundModel == null) {
             passed++;
         } else {
             failures.add("display_context(gui=" + guiModel + ",ground=" + groundModel + ")");
@@ -177,7 +175,7 @@ public final class ClientProbeClientHandler {
         // 6. Component presence: unbreakable diamond_chestplate -> minecraft:netherite_chestplate
         total++;
         ItemStack unbreakableChest = new ItemStack(Items.DIAMOND_CHESTPLATE);
-        unbreakableChest.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+        unbreakableChest.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
         if (checkOverride(mgr.getOverrideModel(unbreakableChest, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:netherite_chestplate", "component_presence", failures)) {
             passed++;
         }
@@ -220,7 +218,7 @@ public final class ClientProbeClientHandler {
 
         // 11. Negative case: plain stick -> null
         total++;
-        Identifier plainStick = mgr.getOverrideModel(new ItemStack(Items.STICK), level, mc.player, 0, ItemDisplayContext.GUI);
+        ResourceLocation plainStick = mgr.getOverrideModel(new ItemStack(Items.STICK), level, mc.player, 0, ItemDisplayContext.GUI);
         if (plainStick == null) {
             passed++;
         } else {
@@ -230,8 +228,8 @@ public final class ClientProbeClientHandler {
         return "passed=" + passed + "/" + total + (failures.isEmpty() ? "" : " failures=" + String.join(",", failures));
     }
 
-    private static boolean checkOverride(Identifier actual, String expected, String name, List<String> failures) {
-        if (Identifier.parse(expected).equals(actual)) {
+    private static boolean checkOverride(ResourceLocation actual, String expected, String name, List<String> failures) {
+        if (ResourceLocation.parse(expected).equals(actual)) {
             return true;
         }
         failures.add(name + "(expected=" + expected + ",actual=" + actual + ")");

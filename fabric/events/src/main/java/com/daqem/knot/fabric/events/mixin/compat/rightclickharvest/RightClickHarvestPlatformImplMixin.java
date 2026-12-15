@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "io.github.jamalam360.rightclickharvest.fabric.RightClickHarvestPlatformImpl")
 public class RightClickHarvestPlatformImplMixin {
 
-    @Inject(method = "postBreakEvent", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "postBreakEvent", at = @At("HEAD"), cancellable = true, remap = false)
     private static void knot$onPostBreakEvent(Level level, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<Boolean> cir) {
         if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
 
@@ -40,7 +40,7 @@ public class RightClickHarvestPlatformImplMixin {
         }
     }
 
-    @Inject(method = "postPlaceEvent", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "postPlaceEvent", at = @At("HEAD"), cancellable = true, remap = false)
     private static void knot$onPostPlaceEvent(Level level, BlockPos pos, Player player, CallbackInfoReturnable<Boolean> cir) {
         if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
 

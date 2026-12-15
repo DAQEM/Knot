@@ -1,6 +1,6 @@
 plugins {
     id 'multiloader-common'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 configurations {
@@ -10,11 +10,15 @@ configurations {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    implementation project(':fabric-core')
-    implementation "me.lucko:fabric-permissions-api:${fabric_permissions_api_version}"
+    implementation project(path: ':fabric-core', configuration: 'namedElements')
+    modImplementation "me.lucko:fabric-permissions-api:${fabric_permissions_api_version}"
 
     compileOnly(project(':testmod-common')) {
         attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common') }
@@ -22,7 +26,7 @@ dependencies {
     moduleJava project(path: ':testmod-common', configuration: 'moduleJava')
     moduleResources project(path: ':testmod-common', configuration: 'moduleResources')
 
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
 }
 
 tasks.named('compileJava', JavaCompile) {

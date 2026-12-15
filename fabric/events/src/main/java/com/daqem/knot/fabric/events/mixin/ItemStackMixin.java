@@ -4,6 +4,7 @@ import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.item.ItemEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +27,7 @@ public abstract class ItemStackMixin {
             at = @At("HEAD"),
             order = 900,
             cancellable = true)
-    private void onHurtAndBreak(int amount, ServerLevel level, ServerPlayer player, Consumer<ItemStack> onBreak, CallbackInfo ci) {
+    private void onHurtAndBreak(int amount, ServerLevel level, ServerPlayer player, Consumer<Item> onBreak, CallbackInfo ci) {
         MutableInt mutableDamage = new MutableInt(amount);
         EventResult eventResult = ItemEvent.HURT_ITEM.invoker().onHurtItem(player, (ItemStack) (Object) this, mutableDamage);
         if (eventResult.cancelsEvent()) {
@@ -56,13 +57,13 @@ public abstract class ItemStackMixin {
     }
 
     @Inject(
-            method = "applyDamage",
+            method = "hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"
             )
     )
-    private void knot$onItemBreak(int newDamage, ServerPlayer player, Consumer<ItemStack> onBreak, CallbackInfo ci) {
+    private void knot$onItemBreak(int damage, ServerLevel level, ServerPlayer player, Consumer<Item> onBreak, CallbackInfo ci) {
         ItemEvent.ITEM_BREAK.invoker().onItemBreak(player, (ItemStack) (Object) this);
     }
 }

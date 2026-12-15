@@ -16,16 +16,14 @@ import com.daqem.knot.registry.resource.ReloadRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.server.permissions.PermissionProviderCheck;
-import net.minecraft.server.permissions.PermissionSetSupplier;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ServiceLoader;
+import java.util.function.Predicate;
 
 /**
  * The core API class for Knot.
@@ -76,8 +74,8 @@ public class Knot {
         return modId;
     }
 
-    public Identifier getId(String path) {
-        return Identifier.fromNamespaceAndPath(this.modId, path);
+    public ResourceLocation getId(String path) {
+        return ResourceLocation.fromNamespaceAndPath(this.modId, path);
     }
 
     public MutableComponent translatable(String key) {
@@ -124,7 +122,7 @@ public class Knot {
         return PERMISSIONS.check(source, this.modId + "." + permissionNode);
     }
 
-    public boolean hasPermission(CommandSourceStack source, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean hasPermission(CommandSourceStack source, String permissionNode, int fallbackLevel) {
         return PERMISSIONS.check(source, this.modId + "." + permissionNode, fallbackLevel);
     }
 
@@ -132,7 +130,7 @@ public class Knot {
         return PERMISSIONS.check(player, this.modId + "." + permissionNode);
     }
 
-    public boolean hasPermission(ServerPlayer player, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean hasPermission(ServerPlayer player, String permissionNode, int fallbackLevel) {
         return PERMISSIONS.check(player, this.modId + "." + permissionNode, fallbackLevel);
     }
 
@@ -144,9 +142,9 @@ public class Knot {
      *
      * @param permissionNode The permission node without the mod id (e.g., "command.fly").
      * @return A requirement to pass to {@code .requires(...)}.
-     * @see PermissionsService#require(String, PermissionLevel)
+     * @see PermissionsService#require(String, int)
      */
-    public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode) {
+    public Predicate<CommandSourceStack> requirePermission(String permissionNode) {
         return PERMISSIONS.require(this.modId + "." + permissionNode);
     }
 
@@ -154,11 +152,11 @@ public class Knot {
      * Creates a command requirement for a permission node of this mod.
      *
      * @param permissionNode The permission node without the mod id (e.g., "command.fly").
-     * @param fallbackLevel  The OP level to fall back to if no permission manager decides on the node.
+     * @param fallbackLevel  The OP level to fall back to if no permission manager decides on the node (0-4).
      * @return A requirement to pass to {@code .requires(...)}.
-     * @see PermissionsService#require(String, PermissionLevel)
+     * @see PermissionsService#require(String, int)
      */
-    public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode, PermissionLevel fallbackLevel) {
+    public Predicate<CommandSourceStack> requirePermission(String permissionNode, int fallbackLevel) {
         return PERMISSIONS.require(this.modId + "." + permissionNode, fallbackLevel);
     }
 

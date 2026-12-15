@@ -7,6 +7,10 @@ apply from: rootProject.file("gradle/scripts/maven-publishing.gradle")
 
 neoForge {
     neoFormVersion = neo_form_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
 
     def at = rootProject.file('common/core/src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {

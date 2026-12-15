@@ -9,8 +9,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageDecoratorEvent;
@@ -53,12 +53,10 @@ public final class FabricEventHooks {
         });
 
         // Server World State
-        ServerLevelEvents.LOAD.register((server, world) ->
+        ServerWorldEvents.LOAD.register((server, world) ->
                 ServerLevelLifecycleEvent.SERVER_LEVEL_LOAD.invoker().onServerLevelLoad(world));
-        ServerLevelEvents.UNLOAD.register((server, world) ->
+        ServerWorldEvents.UNLOAD.register((server, world) ->
                 ServerLevelLifecycleEvent.SERVER_LEVEL_UNLOAD.invoker().onServerLevelUnload(world));
-        ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
-                ServerChunkEvent.LOAD.invoker().onChunkLoad(world, chunk, !generated));
         ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
                 ServerChunkEvent.UNLOAD.invoker().onChunkUnload(world, chunk));
 
@@ -66,7 +64,7 @@ public final class FabricEventHooks {
         ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.CONTENT_PHASE, (sender, message) -> {
             MutableObject<Component> mutable = new MutableObject<>(message);
             ServerChatEvent.DECORATE.invoker().onDecorateChat(sender, mutable);
-            return mutable.get();
+            return mutable.getValue();
         });
 
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {

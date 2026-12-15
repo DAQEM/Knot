@@ -26,7 +26,7 @@ public abstract class BlockBehaviourMixin {
         }
 
         // Get the player's raw block breaking speed to pass into the event
-        float originalSpeed = player.getDestroySpeed(state, pos);
+        float originalSpeed = player.getDigSpeed(state, pos);
         MutableFloat speed = new MutableFloat(originalSpeed);
 
         EventResult eventResult = BlockEvent.GET_DESTROY_SPEED.invoker().onGetDestroySpeed(

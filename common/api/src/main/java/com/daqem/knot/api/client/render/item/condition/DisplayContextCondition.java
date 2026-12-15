@@ -5,7 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -14,14 +14,14 @@ import org.jetbrains.annotations.Nullable;
 
 public record DisplayContextCondition(ItemDisplayContext context) implements ItemOverrideCondition {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "display_context");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "display_context");
 
     public static final MapCodec<DisplayContextCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             StringRepresentable.fromEnum(ItemDisplayContext::values).fieldOf("context").forGetter(DisplayContextCondition::context)
     ).apply(instance, DisplayContextCondition::new));
 
     @Override
-    public Identifier getTypeId() {
+    public ResourceLocation getTypeId() {
         return ID;
     }
 

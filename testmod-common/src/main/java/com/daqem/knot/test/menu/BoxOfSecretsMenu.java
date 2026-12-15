@@ -30,11 +30,11 @@ public class BoxOfSecretsMenu extends AbstractContainerMenu {
         // Add player inventory slots
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
+                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
             }
         }
         for (int col = 0; col < 9; ++col) {
-            this.addSlot(new Slot(inventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
+            this.addSlot(new Slot(inventory, col, 8 + col * 18, 142));
         }
     }
 

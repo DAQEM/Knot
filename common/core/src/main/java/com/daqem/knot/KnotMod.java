@@ -1,11 +1,6 @@
 package com.daqem.knot;
 
-import com.daqem.knot.permissions.PermissionNodeCheck;
-import com.daqem.knot.registry.Registry;
 import com.daqem.knot.registry.pack.GlobalPackPaths;
-import com.mojang.serialization.MapCodec;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.permissions.PermissionCheck;
 
 public final class KnotMod {
 
@@ -14,15 +9,5 @@ public final class KnotMod {
 
     public static void init() {
         GlobalPackPaths.init();
-        registerPermissionChecks();
-    }
-
-    /**
-     * Command reports serialize requirements, which fails for checks of an unregistered type.
-     */
-    private static void registerPermissionChecks() {
-        Registry<MapCodec<? extends PermissionCheck>> registry = API.createRegistry(BuiltInRegistries.PERMISSION_CHECK_TYPE);
-        registry.register("permission_node", () -> PermissionNodeCheck.MAP_CODEC);
-        registry.register();
     }
 }

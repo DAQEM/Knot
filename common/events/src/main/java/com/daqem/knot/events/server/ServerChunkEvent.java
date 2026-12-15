@@ -2,9 +2,9 @@ package com.daqem.knot.events.server;
 
 import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 import org.jetbrains.annotations.Nullable;
 
 public interface ServerChunkEvent {
@@ -17,9 +17,9 @@ public interface ServerChunkEvent {
     interface SaveData {
         /**
          * Fired when a chunk's data is being written to disk.
-         * You can append your own NBT data to the SerializableChunkData.
+         * You can append your own NBT data to the tag.
          */
-        void onSaveData(ChunkAccess chunk, ServerLevel level, SerializableChunkData data);
+        void onSaveData(ChunkAccess chunk, ServerLevel level, CompoundTag data);
     }
 
     interface LoadData {
@@ -27,7 +27,7 @@ public interface ServerChunkEvent {
          * Fired just before a chunk's data is fully read from disk.
          * You can read out your custom NBT data from here.
          */
-        void onLoadData(ChunkAccess chunk, @Nullable ServerLevel level, SerializableChunkData data);
+        void onLoadData(ChunkAccess chunk, @Nullable ServerLevel level, CompoundTag data);
     }
 
     interface Load {

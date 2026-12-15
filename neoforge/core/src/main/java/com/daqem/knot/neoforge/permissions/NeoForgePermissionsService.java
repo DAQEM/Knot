@@ -4,11 +4,8 @@ import com.daqem.knot.KnotMod;
 import com.daqem.knot.api.Constants;
 import com.daqem.knot.permissions.PermissionsService;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.server.permissions.PermissionProviderCheck;
-import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -22,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 @EventBusSubscriber(modid = Constants.MOD_ID)
 public class NeoForgePermissionsService implements PermissionsService {
@@ -32,14 +30,14 @@ public class NeoForgePermissionsService implements PermissionsService {
      * The nodes used in command requirements, with the highest fallback level they are used with. NeoForge needs to
      * know these upfront. Commands are registered while the data packs load, which is before the nodes are gathered.
      */
-    private static final Map<String, PermissionLevel> REQUIRED_NODES = new ConcurrentHashMap<>();
+    private static final Map<String, Integer> REQUIRED_NODES = new ConcurrentHashMap<>();
     private static final Set<String> REPORTED_LATE_NODES = ConcurrentHashMap.newKeySet();
 
     /**
      * The fallback level of the check that is being resolved. A node has a single default resolver, while every check
      * can come with its own fallback level.
      */
-    private static final ScopedValue<PermissionLevel> FALLBACK_LEVEL = ScopedValue.newInstance();
+    private static final ThreadLocal<Integer> FALLBACK_LEVEL = new ThreadLocal<>();
 
     /**
      * Runs last and skips nodes that are already present, as registering a node twice crashes the server.
@@ -64,8 +62,12 @@ public class NeoForgePermissionsService implements PermissionsService {
                     namespace,
                     path,
                     PermissionTypes.BOOLEAN,
-                    (player, uuid, context) -> hasFallbackLevel(player, FALLBACK_LEVEL.orElse(
-                            REQUIRED_NODES.getOrDefault(id, PermissionLevel.GAMEMASTERS)))
+                    (player, uuid, context) -> {
+                        Integer fallbackLevel = FALLBACK_LEVEL.get();
+                        return hasFallbackLevel(player, fallbackLevel != null
+                                ? fallbackLevel
+                                : REQUIRED_NODES.getOrDefault(id, Commands.LEVEL_GAMEMASTERS));
+                    }
             );
         });
     }
@@ -73,42 +75,43 @@ public class NeoForgePermissionsService implements PermissionsService {
     /**
      * @param player The player, or null when a permission manager resolves the node for an offline player.
      */
-    private static boolean hasFallbackLevel(@Nullable ServerPlayer player, PermissionLevel fallbackLevel) {
+    private static boolean hasFallbackLevel(@Nullable ServerPlayer player, int fallbackLevel) {
         if (player == null) {
-            return fallbackLevel == PermissionLevel.ALL;
+            return fallbackLevel == Commands.LEVEL_ALL;
         }
-        return player.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+        return player.hasPermissions(fallbackLevel);
     }
 
     @Override
-    public <T extends PermissionSetSupplier> PermissionProviderCheck<T> require(String permissionNode, PermissionLevel fallbackLevel) {
-        REQUIRED_NODES.merge(permissionNode, fallbackLevel, (a, b) -> a.isEqualOrHigherThan(b) ? a : b);
+    public Predicate<CommandSourceStack> require(String permissionNode, int fallbackLevel) {
+        REQUIRED_NODES.merge(permissionNode, fallbackLevel, Math::max);
         return PermissionsService.super.require(permissionNode, fallbackLevel);
     }
 
     @Override
     public boolean check(CommandSourceStack source, String permissionNode) {
-        return check(source, permissionNode, PermissionLevel.GAMEMASTERS);
+        return check(source, permissionNode, Commands.LEVEL_GAMEMASTERS);
     }
 
     @Override
-    public boolean check(CommandSourceStack source, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean check(CommandSourceStack source, String permissionNode, int fallbackLevel) {
         if (source.getEntity() instanceof ServerPlayer player) {
             return check(player, permissionNode, fallbackLevel);
         }
-        return source.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
+        return source.hasPermission(fallbackLevel);
     }
 
     @Override
     public boolean check(ServerPlayer player, String permissionNode) {
-        return check(player, permissionNode, PermissionLevel.GAMEMASTERS);
+        return check(player, permissionNode, Commands.LEVEL_GAMEMASTERS);
     }
 
     @Override
-    public boolean check(ServerPlayer player, String permissionNode, PermissionLevel fallbackLevel) {
+    public boolean check(ServerPlayer player, String permissionNode, int fallbackLevel) {
+        Integer outerFallbackLevel = FALLBACK_LEVEL.get();
+        FALLBACK_LEVEL.set(fallbackLevel);
         try {
-            return ScopedValue.where(FALLBACK_LEVEL, fallbackLevel)
-                    .call(() -> PermissionAPI.getPermission(player, getNode(permissionNode)));
+            return PermissionAPI.getPermission(player, getNode(permissionNode));
         } catch (UnregisteredPermissionException e) {
             if (REQUIRED_NODES.containsKey(permissionNode) && REPORTED_LATE_NODES.add(permissionNode)) {
                 KnotMod.API.warn("Permission node {} was added after the server started. It uses the operator level until the next start.", permissionNode);
@@ -116,6 +119,12 @@ public class NeoForgePermissionsService implements PermissionsService {
             return hasFallbackLevel(player, fallbackLevel);
         } catch (Exception e) {
             return hasFallbackLevel(player, fallbackLevel);
+        } finally {
+            if (outerFallbackLevel == null) {
+                FALLBACK_LEVEL.remove();
+            } else {
+                FALLBACK_LEVEL.set(outerFallbackLevel);
+            }
         }
     }
 }

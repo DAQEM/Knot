@@ -1,19 +1,20 @@
 {
   "required": true,
   "package": "com.daqem.knot.neoforge.events.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "injectors": {
     "defaultRequire": 1
   },
   "minVersion": "0.8",
   "client": [
-    "client.GuiGraphicsExtractorMixin"
+    "client.GuiGraphicsMixin"
   ],
   "mixins": [
+    "AxeItemMixin",
     "BlockBehaviourMixin",
-    "BlockTransformerMixin",
     "BucketItemMixin",
+    "HoeItemMixin",
     "ItemStackMixin",
-    "ServerExplosionMixin"
+    "ShovelItemMixin"
   ]
 }

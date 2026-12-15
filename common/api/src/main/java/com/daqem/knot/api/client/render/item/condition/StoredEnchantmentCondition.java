@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -22,7 +22,7 @@ public record StoredEnchantmentCondition(
         int maxLevel
 ) implements ItemOverrideCondition {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "stored_enchantment");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "stored_enchantment");
 
     public static final MapCodec<StoredEnchantmentCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ResourceKey.codec(Registries.ENCHANTMENT).fieldOf("enchantment").forGetter(StoredEnchantmentCondition::enchantment),
@@ -31,7 +31,7 @@ public record StoredEnchantmentCondition(
     ).apply(instance, StoredEnchantmentCondition::new));
 
     @Override
-    public Identifier getTypeId() {
+    public ResourceLocation getTypeId() {
         return ID;
     }
 

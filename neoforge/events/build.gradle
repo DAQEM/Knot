@@ -3,7 +3,13 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-neoForge { version = neoforge_version }
+neoForge {
+    version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
 
 dependencies {
     [':common-api', ':common-core', ':common-events'].each {

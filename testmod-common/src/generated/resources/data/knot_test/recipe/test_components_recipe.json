@@ -1,19 +1,27 @@
 {
   "type": "minecraft:crafting_shapeless",
+  "category": "misc",
   "ingredients": [
     {
-      "neoforge:ingredient_type": "knot:components",
-      "base": "minecraft:enchanted_book",
+      "type": "knot:components",
+      "base": {
+        "item": "minecraft:enchanted_book"
+      },
       "components": {
         "minecraft:stored_enchantments": {
-          "minecraft:lure": 1
+          "levels": {
+            "minecraft:lure": 1
+          }
         }
       },
       "fabric:type": "knot:components"
     },
-    "minecraft:lapis_lazuli"
+    {
+      "item": "minecraft:lapis_lazuli"
+    }
   ],
   "result": {
+    "count": 1,
     "id": "knot_test:test_item"
   }
 }

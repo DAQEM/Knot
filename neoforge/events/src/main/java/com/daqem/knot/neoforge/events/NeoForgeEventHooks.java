@@ -11,7 +11,7 @@ import com.daqem.knot.events.common.item.ItemEvent;
 import com.daqem.knot.events.common.loot.LootEvent;
 import com.daqem.knot.events.server.*;
 import com.daqem.knot.events.server.ServerLifecycleEvent;
-import net.minecraft.commands.ParseBox;
+import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -37,7 +37,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.*;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.apache.commons.lang3.mutable.MutableObject;
@@ -133,7 +132,7 @@ public class NeoForgeEventHooks {
     public static void onServerChat(net.neoforged.neoforge.event.ServerChatEvent event) {
         MutableObject<Component> mutable = new MutableObject<>(event.getMessage());
         ServerChatEvent.DECORATE.invoker().onDecorateChat(event.getPlayer(), mutable);
-        event.setMessage(mutable.get());
+        event.setMessage(mutable.getValue());
 
         EventResult result = ServerChatEvent.RECEIVED.invoker().onReceiveChat(event.getPlayer(), event.getMessage());
         if (result.cancelsEvent()) {
@@ -174,15 +173,15 @@ public class NeoForgeEventHooks {
 
     @SubscribeEvent
     public static void onCommandPerform(CommandEvent event) {
-        MutableObject<ParseBox.Result> resultsRef = new MutableObject<>(event.getParseResults());
+        MutableObject<ParseResults<CommandSourceStack>> resultsRef = new MutableObject<>(event.getParseResults());
         MutableObject<Throwable> exceptionRef = new MutableObject<>(event.getException());
 
         if (ServerCommandEvent.PERFORM.invoker().onPerform(resultsRef, exceptionRef).cancelsEvent()) {
             event.setCanceled(true);
         }
 
-        event.setParseResults(resultsRef.get());
-        event.setException(exceptionRef.get());
+        event.setParseResults(resultsRef.getValue());
+        event.setException(exceptionRef.getValue());
     }
 
     @SubscribeEvent
@@ -222,7 +221,7 @@ public class NeoForgeEventHooks {
 
     @SubscribeEvent
     public static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (event.getEntity() instanceof Player player && event.getBlockedDamage() > 0.0F) {
+        if (event.getEntity() instanceof Player player && event.getBlocked() && event.getBlockedDamage() > 0.0F) {
             PlayerEvent.BLOCK_WITH_SHIELD.invoker().onBlockWithShield(player, event.getDamageSource(), event.getBlockedDamage());
         }
     }
@@ -248,7 +247,7 @@ public class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
-    public static void onBlockBreak(BreakBlockEvent event) {
+    public static void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer serverPlayer && event.getLevel() instanceof ServerLevel serverLevel) {
             EventResult result = BlockEvent.BREAK_BLOCK.invoker().onBreakBlock(
                     serverLevel,

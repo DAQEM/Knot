@@ -15,18 +15,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BrewingStandMenu.PotionSlot.class)
 public abstract class PotionSlotMixin extends Slot {
 
-    public PotionSlotMixin(Container container, int i, int j, int k, Slot.Section section) {
-        super(container, i, j, k, section);
+    public PotionSlotMixin(Container container, int i, int j, int k) {
+        super(container, i, j, k);
     }
 
     @Inject(at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/advancements/triggers/BrewedPotionTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/alchemy/PotionContents;)V",
+            target = "Lnet/minecraft/advancements/critereon/BrewedPotionTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/Holder;)V",
             shift = At.Shift.BEFORE
     ), method = "onTake")
-    private void onTake(Player player, ItemStack carried, CallbackInfo ci) {
+    private void onTake(Player player, ItemStack itemStack, CallbackInfo ci) {
         if (this.container instanceof BrewingStandBlockEntity brewingStandBlockEntity) {
-            PlayerEvent.BREW_POTION.invoker().onBrewPotion(player, carried, brewingStandBlockEntity);
+            PlayerEvent.BREW_POTION.invoker().onBrewPotion(player, itemStack, brewingStandBlockEntity);
         }
     }
 }

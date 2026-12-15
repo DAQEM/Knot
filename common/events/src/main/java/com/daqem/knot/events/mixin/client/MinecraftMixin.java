@@ -1,10 +1,10 @@
 package com.daqem.knot.events.mixin.client;
 
-import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.client.*;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.platform.WindowEventHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -40,8 +40,12 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     @Nullable
     public LocalPlayer player;
 
-    public MinecraftMixin(String name, boolean propagatesCrashes) {
-        super(name, propagatesCrashes);
+    @Shadow
+    @Nullable
+    public Screen screen;
+
+    public MinecraftMixin(String name) {
+        super(name);
     }
 
     @Inject(
@@ -71,10 +75,10 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     }
 
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
+            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/Hud;onDisconnected()V",
+                    target = "Lnet/minecraft/client/gui/Gui;onDisconnected()V",
                     shift = At.Shift.AFTER
             )
     )
@@ -90,10 +94,29 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
         ClientLifecycleEvent.STARTED.invoker().onClientStarted((Minecraft) (Object) this);
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", shift = At.Shift.AFTER), method = "exitWorldAndClose")
+    @Inject(at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", shift = At.Shift.AFTER, remap = false), method = "destroy")
     private void knot$onClientStopping(CallbackInfo ci) {
         // This triggers as soon as the shutdown sequence is initiated.
         ClientLifecycleEvent.STOPPING.invoker().onClientStopping((Minecraft) (Object) this);
+    }
+
+    /**
+     * The local also has to change, as the game initializes that screen after it has set the field.
+     */
+    @WrapOperation(
+            method = "setScreen",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = 181)
+    )
+    private void knot$wrapScreenChange(Minecraft instance, Screen newScreen, Operation<Void> original, @Local(argsOnly = true) LocalRef<Screen> screenRef) {
+        MutableObject<Screen> screenWrapper = new MutableObject<>(newScreen);
+
+        if (ClientScreenEvent.BEFORE_OPEN.invoker().onBeforeOpen(this.screen, screenWrapper).cancelsEvent()) {
+            screenRef.set(this.screen);
+            return;
+        }
+
+        screenRef.set(screenWrapper.getValue());
+        original.call(instance, screenWrapper.getValue());
     }
 
     @Inject(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z", ordinal = 1))
@@ -110,8 +133,8 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
         }
     }
 
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;clear()V"))
-    private void knot$onClientQuit(Screen screen, boolean bl, boolean bl2, CallbackInfo ci) {
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;clear()V"))
+    private void knot$onClientQuit(Screen nextScreen, boolean keepResourcePacks, CallbackInfo ci) {
         if (this.player != null) {
             ClientPlayerEvent.QUIT.invoker().onQuit(this.player);
         }

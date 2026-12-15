@@ -2,15 +2,18 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.daqem.knot.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "MixinItem",
-    "ServerPlayerMixin"
+    "CommandSourceStackAccessor",
+    "MixinItem"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "client.ItemModelResolverMixin"
+    "client.GuiGraphicsMixin",
+    "client.ItemEntityRendererMixin",
+    "client.ItemRendererMixin",
+    "client.ModelBakeryMixin"
   ]
 }

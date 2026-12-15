@@ -4,6 +4,30 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.2.0-PR1] - 2026-12-15
+
+Backport of Knot 23.2.12 (Minecraft 26.4) to Minecraft 1.21.1. The modules, services, registries, networking and events of 26.4 are kept, except for the API differences below.
+
+### Changed
+- Backported Knot and `testmod` to Minecraft 1.21.1 (Java 21, Fabric API `0.116.19+1.21.1`, Fabric Loader `0.20.1`, NeoForge `21.1.268`, Parchment `2024.11.17`, ModMenu `11.0.5`, fabric-permissions-api `0.3.1`).
+- The build uses `net.fabricmc.fabric-loom-remap` `1.17.21`, ModDevGradle `2.0.150` and Gradle `9.9.4`. Loom 1.18 and newer require Java 25. JEI is pinned to `19.54.0.429`, the last version that does not need the separate `mezz_config` mod.
+- `knot-fabric` is published with intermediary names and `knot.refmap.json`. `knot-common` and `knot-neoforge` use Mojang names.
+- Replaced mixins on classes that do not exist in 1.21.1, such as `BlockTransformer` and `ServerExplosion`, with mixins on `AxeItem`, `HoeItem`, `ShovelItem` and `Explosion`.
+- CI: `publish.yml` runs on `1.21.1`, `test.yml` on `1.21.1-dev`, and the new `publish-snapshot.yml` publishes `-PR` versions from `1.21.1-snapshot` to the DAQEM Maven snapshots.
+
+### API differences from 23.2.12
+- Minecraft's own 1.21.1 names apply: `ResourceLocation` instead of `Identifier` and `GuiGraphics` instead of `GuiGraphicsExtractor`.
+- Permission levels are `int` (`Commands.LEVEL_*`) instead of `PermissionLevel`, and `requirePermission(...)` and `require(...)` return a `Predicate<CommandSourceStack>`. The `knot:permission_node` check type does not exist.
+- `ServerCommandEvent.Perform` passes `ParseResults<CommandSourceStack>` instead of `ParseBox.Result`.
+- The chunk data events pass a `CompoundTag` instead of `SerializableChunkData`, and the client recipe event passes the `RecipeManager`.
+- Item overrides use baked models. The `model` of an override points to a file in `models/item`.
+- Block entity renderers have one type parameter, and block colors use `BlockColor`.
+- `TILL_SOIL` is only fired on the server.
+
+### Fixed
+- `ENTITY_HURT_PLAYER`, `PLAYER_HURT_ENTITY` and `PLAYER_HURT_PLAYER` no longer round modified damage down to a whole number on Fabric.
+- `CHUNK_LOAD` no longer passes an inverted `isNewChunk` on Fabric.
+
 ## [23.2.12] - 2026-12-13
 
 ### Added

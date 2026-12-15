@@ -3,7 +3,7 @@ package com.daqem.knot.test.event;
 import com.daqem.knot.Knot;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.test.registry.TestItems;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 
@@ -176,7 +176,7 @@ public final class TestEventTracker {
         });
         Knot.Events.Player.CHANGE_DIMENSION.register((player, from, to) -> {
             inc("change_dimension");
-            setMeta("dim_change", from.identifier() + "->" + to.identifier());
+            setMeta("dim_change", from.location() + "->" + to.location());
         });
         Knot.Events.Player.PLAYER_JOIN.register(player -> inc("player_join"));
         Knot.Events.Player.PLAYER_QUIT.register(player -> inc("player_quit"));
@@ -278,7 +278,7 @@ public final class TestEventTracker {
         });
         Knot.Events.Server.COMMAND_PERFORM.register((resultsRef, exceptionRef) -> {
             inc("command_perform");
-            String input = resultsRef.getValue().commandString();
+            String input = resultsRef.getValue().getReader().getString();
             if (input.contains("knot_test blocked_cmd")) {
                 inc("command_blocked");
                 return EventResult.INTERRUPT_FALSE;
@@ -290,7 +290,7 @@ public final class TestEventTracker {
             setMeta("last_advancement", holder.id().toString());
         });
         Knot.Events.Loot.MODIFY_LOOT_TABLE.register((key, context, builtin) -> {
-            if (key.identifier().equals(Identifier.withDefaultNamespace("entities/pig"))) {
+            if (key.location().equals(ResourceLocation.withDefaultNamespace("entities/pig"))) {
                 inc("loot_modify_pig");
                 context.addPool(LootPool.lootPool()
                         .add(LootItem.lootTableItem(TestItems.TEST_ITEM.get())));

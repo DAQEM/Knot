@@ -10,6 +10,10 @@ configurations {
 
 neoForge {
     version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
 
     // Pass the main mod's AT into the test environment so things compile and run smoothly
     def at = project(':common-core').file('src/main/resources/META-INF/accesstransformer.cfg')
@@ -27,7 +31,7 @@ neoForge {
             gameDirectory = this.mkdir(this.file("runs/client"))
         }
         data {
-            serverData()
+            data()
             gameDirectory = this.mkdir(this.file('runs/data'))
             programArguments.addAll(
                     '--mod', 'knot_test',

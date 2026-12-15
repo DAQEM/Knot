@@ -42,7 +42,7 @@ public abstract class ChatListenerMixin {
         if (result.cancelsEvent()) {
             this.knot$cancelNextChat.set(value);
         }
-        return mutable.get();
+        return mutable.getValue();
     }
 
     @Inject(
@@ -67,7 +67,7 @@ public abstract class ChatListenerMixin {
         if (result.cancelsEvent()) {
             this.knot$cancelNextSystem.set(message);
         }
-        return mutable.get();
+        return mutable.getValue();
     }
 
     @Inject(

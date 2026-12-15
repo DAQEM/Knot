@@ -2,7 +2,7 @@ package com.daqem.knot.test.neoforge.permission;
 
 import com.daqem.knot.test.Test;
 import com.daqem.knot.test.permission.TestPermissionManager;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = Test.MOD_ID)
 public class NeoForgeTestPermissionHandler implements IPermissionHandler {
 
-    private static final Identifier ID = Test.API.getId("permissions");
+    private static final ResourceLocation ID = Test.API.getId("permissions");
 
     private final Set<PermissionNode<?>> nodes;
 
@@ -37,7 +37,7 @@ public class NeoForgeTestPermissionHandler implements IPermissionHandler {
     }
 
     @Override
-    public Identifier getIdentifier() {
+    public ResourceLocation getIdentifier() {
         return ID;
     }
 

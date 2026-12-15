@@ -22,9 +22,11 @@ public class FallingTreeCommonsImplMixin {
 
     @WrapOperation(
             method = "checkCanBreakBlock",
+            remap = false,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/fabricmc/fabric/api/event/player/PlayerBlockBreakEvents$Before;beforeBlockBreak(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;)Z"
+                    target = "Lnet/fabricmc/fabric/api/event/player/PlayerBlockBreakEvents$Before;beforeBlockBreak(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;)Z",
+                    remap = true
             )
     )
     private boolean knot$wrapFallingTreeBlockBreak(PlayerBlockBreakEvents.Before instance, Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity, Operation<Boolean> original) {

@@ -7,7 +7,7 @@ import com.daqem.knot.test.Test;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import org.jetbrains.annotations.NotNull;
 
 public interface TestEntityTypes {
@@ -18,7 +18,7 @@ public interface TestEntityTypes {
             key -> EntityType.Builder.of(Pig::new, MobCategory.CREATURE)
                     .sized(0.9F, 0.9F)
                     .clientTrackingRange(10)
-                    .build(key)
+                    .build(key.location().toString())
     );
 
     static void register() {

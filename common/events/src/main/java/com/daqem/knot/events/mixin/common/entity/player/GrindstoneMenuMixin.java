@@ -17,8 +17,8 @@ public abstract class GrindstoneMenuMixin extends Slot {
 
     @Shadow protected abstract int getExperienceAmount(Level par1);
 
-    public GrindstoneMenuMixin(Container container, int i, int j, int k, Slot.Section section) {
-        super(container, i, j, k, section);
+    public GrindstoneMenuMixin(Container container, int i, int j, int k) {
+        super(container, i, j, k);
     }
 
     @Inject(

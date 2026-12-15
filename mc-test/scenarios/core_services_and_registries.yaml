@@ -23,8 +23,8 @@ cases:
           message: "Knot must be loaded on both server and client"
       - server.run_command: { command: "knot_test platform", save_as: srv_plat }
       - assert:
-          expr: "srv_plat.success == true && srv_plat.result == 1 && srv_plat.output[0] contains 'env=DEDICATED_SERVER' && srv_plat.output[0] contains 'mc=26.4' && srv_plat.output[0] contains 'knot_loaded=true' && srv_plat.output[0] contains 'folders_ok=true'"
-          message: "Server Platform.INFO must report DEDICATED_SERVER, MC 26.4, knot loaded, and valid folders"
+          expr: "srv_plat.success == true && srv_plat.result == 1 && srv_plat.output[0] contains 'env=DEDICATED_SERVER' && srv_plat.output[0] contains 'mc=1.21.1' && srv_plat.output[0] contains 'knot_loaded=true' && srv_plat.output[0] contains 'folders_ok=true'"
+          message: "Server Platform.INFO must report DEDICATED_SERVER, MC 1.21.1, knot loaded, and valid folders"
       - server.run_command: { command: "knot_test client_probe alice plat1 platform", save_as: probe_send }
       - assert:
           expr: "probe_send.success == true && probe_send.result == 1"
@@ -36,8 +36,8 @@ cases:
             server.run_command: { command: "knot_test client_probe_result plat1", save_as: cli_plat }
           expr: "cli_plat.result >= 1"
       - assert:
-          expr: "cli_plat.output[0] contains 'env=PHYSICAL_CLIENT' && cli_plat.output[0] contains 'mc=26.4' && cli_plat.output[0] contains 'knot_loaded=true'"
-          message: "Client Platform.INFO must report PHYSICAL_CLIENT, MC 26.4, and knot loaded"
+          expr: "cli_plat.output[0] contains 'env=PHYSICAL_CLIENT' && cli_plat.output[0] contains 'mc=1.21.1' && cli_plat.output[0] contains 'knot_loaded=true'"
+          message: "Client Platform.INFO must report PHYSICAL_CLIENT, MC 1.21.1, and knot loaded"
 
   - name: custom_registries_blocks_items_entities_and_creative_tabs
     steps:

@@ -1,21 +1,24 @@
 {
   "required": true,
   "package": "com.daqem.knot.fabric.events.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": [
-    "client.GuiGraphicsExtractorMixin"
+    "client.GuiGraphicsMixin"
   ],
   "mixins": [
+    "AxeItemMixin",
     "BlockBehaviourMixin",
     "BlockItemMixin",
-    "BlockTransformerMixin",
     "BucketItemMixin",
+    "ChunkStatusTasksMixin",
     "CommandsMixin",
+    "HoeItemMixin",
     "ItemStackMixin",
     "LivingEntityFabricMixin",
     "PlayerAdvancementsMixin",
-    "ServerExplosionMixin",
     "ServerPlayerGameModeMixin",
+    "ServerPlayerMixin",
+    "ShovelItemMixin",
     "compat.fallingtree.FallingTreeCommonsImplMixin",
     "compat.rightclickharvest.RightClickHarvestPlatformImplMixin"
   ],

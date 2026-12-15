@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record CustomNameCondition(String name, boolean regex) implements ItemOverrideCondition {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "custom_name");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "custom_name");
 
     public static final MapCodec<CustomNameCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.STRING.fieldOf("name").forGetter(CustomNameCondition::name),
@@ -23,7 +23,7 @@ public record CustomNameCondition(String name, boolean regex) implements ItemOve
     ).apply(instance, CustomNameCondition::new));
 
     @Override
-    public Identifier getTypeId() {
+    public ResourceLocation getTypeId() {
         return ID;
     }
 

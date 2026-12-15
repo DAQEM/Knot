@@ -2,7 +2,7 @@ package com.daqem.knot.test.client;
 
 import com.daqem.knot.Knot;
 import com.daqem.knot.test.Test;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class TestAssetReloadListener extends SimplePreparableReloadListener<Integer> {
 
-    public static final Identifier ID = Test.API.getId("test_asset_reload");
+    public static final ResourceLocation ID = Test.API.getId("test_asset_reload");
     public static final TestAssetReloadListener INSTANCE = new TestAssetReloadListener();
 
     private final AtomicInteger reloadCount = new AtomicInteger(0);

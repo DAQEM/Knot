@@ -80,7 +80,7 @@ public final class TestClientEventTracker {
         Knot.Events.Client.Tick.CLIENT_PLAYER_POST.register(player -> inc("client_player_tick_post"));
 
         Knot.Events.Client.HUD_RENDER.register((graphics, delta) -> inc("hud_render"));
-        Knot.Events.Client.RECIPE_UPDATE.register(recipeAccess -> inc("recipe_update"));
+        Knot.Events.Client.RECIPE_UPDATE.register(recipeManager -> inc("recipe_update"));
 
         Knot.Events.Client.SCREEN_BEFORE_OPEN.register((current, nextWrapper) -> {
             inc("screen_before_open");

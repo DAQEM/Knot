@@ -19,12 +19,12 @@ import com.daqem.knot.test.registry.TestCreativeTabs;
 import com.daqem.knot.test.registry.TestItems;
 import com.daqem.knot.test.resource.TestDataReloadListener;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.IntegerArgument;
-import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,16 +34,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -52,7 +51,6 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -62,7 +60,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -79,6 +78,21 @@ public final class TestCommands {
     private static final UUID FAKE_PLAYER_UUID = UUID.fromString("11111111-2222-3333-4444-555555555555");
 
     private TestCommands() {
+    }
+
+    /**
+     * Exposes the burn duration a furnace uses, which both loaders patch for custom fuels.
+     */
+    private static final class BurnTimeProbe extends FurnaceBlockEntity {
+
+        private BurnTimeProbe() {
+            super(BlockPos.ZERO, Blocks.FURNACE.defaultBlockState());
+        }
+
+        @Override
+        protected int getBurnDuration(@NotNull ItemStack fuel) {
+            return super.getBurnDuration(fuel);
+        }
     }
 
     @FunctionalInterface
@@ -108,11 +122,11 @@ public final class TestCommands {
                                     return 1;
                                 }))
                         .then(Commands.literal("flag")
-                                .then(Commands.argument("name", StringArgument.word())
-                                        .then(Commands.argument("value", BooleanArgument.bool())
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .then(Commands.argument("value", BoolArgumentType.bool())
                                                 .executes(ctx -> {
-                                                    String name = StringArgument.getString(ctx, "name");
-                                                    boolean val = BooleanArgument.getBool(ctx, "value");
+                                                    String name = StringArgumentType.getString(ctx, "name");
+                                                    boolean val = BoolArgumentType.getBool(ctx, "value");
                                                     TestEventTracker.setFlag(name, val);
                                                     ctx.getSource().sendSuccess(
                                                             () -> Component.literal("flag=" + name + " value=" + val),
@@ -121,9 +135,9 @@ public final class TestCommands {
                                                     return 1;
                                                 }))))
                         .then(Commands.literal("event_count")
-                                .then(Commands.argument("name", StringArgument.word())
+                                .then(Commands.argument("name", StringArgumentType.word())
                                         .executes(ctx -> {
-                                            String name = StringArgument.getString(ctx, "name");
+                                            String name = StringArgumentType.getString(ctx, "name");
                                             int count = TestEventTracker.get(name);
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.literal("event=" + name + " count=" + count),
@@ -132,9 +146,9 @@ public final class TestCommands {
                                             return count;
                                         })))
                         .then(Commands.literal("event_meta")
-                                .then(Commands.argument("name", StringArgument.word())
+                                .then(Commands.argument("name", StringArgumentType.word())
                                         .executes(ctx -> {
-                                            String name = StringArgument.getString(ctx, "name");
+                                            String name = StringArgumentType.getString(ctx, "name");
                                             String val = TestEventTracker.getMeta(name);
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.literal("meta=" + name + " value=" + val),
@@ -166,8 +180,8 @@ public final class TestCommands {
                                     CreativeModeTab customTab = TestCreativeTabs.TEST_TAB.get();
                                     boolean customHasItem = customTab.getDisplayItems().stream()
                                             .anyMatch(s -> s.is(TestItems.TEST_ITEM.get()));
-                                    CreativeModeTab naturalTab = BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(
-                                            ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"))
+                                    CreativeModeTab naturalTab = BuiltInRegistries.CREATIVE_MODE_TAB.getOrThrow(
+                                            ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("natural_blocks"))
                                     );
                                     List<Item> naturalItems = naturalTab.getDisplayItems().stream()
                                             .map(ItemStack::getItem)
@@ -191,12 +205,8 @@ public final class TestCommands {
                         .then(Commands.literal("test_fuel")
                                 .executes(ctx -> {
                                     ItemStack stack = new ItemStack(TestItems.TEST_ITEM.get());
-                                    CookingFuel fuel = stack.get(DataComponents.COOKING_FUEL);
-                                    int burnTime = -1;
-                                    if (fuel != null && fuel.burnTime() instanceof ResolvableInt.Constant constant) {
-                                        burnTime = constant.value();
-                                    }
-                                    String msg = "has_fuel=" + (fuel != null) + " burn_time=" + burnTime;
+                                    int burnTime = new BurnTimeProbe().getBurnDuration(stack);
+                                    String msg = "has_fuel=" + AbstractFurnaceBlockEntity.isFuel(stack) + " burn_time=" + burnTime;
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
                                     return burnTime;
                                 }))
@@ -216,7 +226,7 @@ public final class TestCommands {
                                     Optional<RecipeHolder<CraftingRecipe>> matchRecipe = level.getServer().getRecipeManager()
                                             .getRecipeFor(RecipeType.CRAFTING, matchInput, level);
                                     boolean matchedExpected = matchRecipe.isPresent()
-                                            && matchRecipe.get().value().assemble(matchInput).is(TestItems.TEST_ITEM.get());
+                                            && matchRecipe.get().value().assemble(matchInput, level.registryAccess()).is(TestItems.TEST_ITEM.get());
 
                                     // 2. Wrong enchantment book (sharpness 1) + lapis -> must NOT match
                                     ItemStack sharpBook = new ItemStack(Items.ENCHANTED_BOOK);
@@ -286,7 +296,7 @@ public final class TestCommands {
                                     ServerPlayer fp1 = Knot.FAKE_PLAYER.getFakePlayer(level, profile);
                                     ServerPlayer fp2 = Knot.FAKE_PLAYER.getFakePlayer(level, profile);
                                     boolean nonNull = fp1 != null && fp2 != null;
-                                    boolean nameOk = nonNull && "KnotFake".equals(fp1.getGameProfile().name());
+                                    boolean nameOk = nonNull && "KnotFake".equals(fp1.getGameProfile().getName());
                                     boolean uuidOk = nonNull && FAKE_PLAYER_UUID.equals(fp1.getUUID());
                                     boolean reused = nonNull && fp1 == fp2;
                                     String msg = "non_null=" + nonNull + " name_ok=" + nameOk + " uuid_ok=" + uuidOk + " reused=" + reused;
@@ -315,7 +325,7 @@ public final class TestCommands {
                                         .executes(ctx -> {
                                             ServerLevel level = ctx.getSource().getLevel();
                                             ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                            Pig pig = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
+                                            Pig pig = EntityType.PIG.create(level);
                                             if (pig == null) {
                                                 ctx.getSource().sendFailure(Component.literal("failed_create_pig"));
                                                 return 0;
@@ -329,7 +339,7 @@ public final class TestCommands {
                                             boolean excludesVolatile = !serialized.contains("Fire") && !serialized.contains("HurtTime");
                                             Entity deserialized = EntityHooks.deserializeEntity(
                                                     serialized,
-                                                    Identifier.withDefaultNamespace("pig"),
+                                                    ResourceLocation.withDefaultNamespace("pig"),
                                                     level,
                                                     new BlockPos(2, 4, 4)
                                             );
@@ -370,10 +380,10 @@ public final class TestCommands {
                                 }))
                         .then(Commands.literal("check_perm")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("node", StringArgument.word())
+                                        .then(Commands.argument("node", StringArgumentType.word())
                                                 .executes(ctx -> {
                                                     ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                                    String node = StringArgument.getString(ctx, "node");
+                                                    String node = StringArgumentType.getString(ctx, "node");
                                                     boolean allowed = Test.API.hasPermission(player, node);
                                                     ctx.getSource().sendSuccess(
                                                             () -> Component.literal("node=" + node + " allowed=" + allowed),
@@ -457,10 +467,10 @@ public final class TestCommands {
                                         })))
                         .then(Commands.literal("hurt_item")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("amount", IntegerArgument.integer(1))
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                                                 .executes(ctx -> {
                                                     ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                                    int amount = IntegerArgument.getInteger(ctx, "amount");
+                                                    int amount = IntegerArgumentType.getInteger(ctx, "amount");
                                                     ItemStack stack = player.getMainHandItem();
                                                     int beforeDmg = stack.getDamageValue();
                                                     stack.hurtAndBreak(amount, player, EquipmentSlot.MAINHAND);
@@ -502,13 +512,13 @@ public final class TestCommands {
                                     return 1;
                                 }))
                         .then(Commands.literal("client_probe")
-                                .then(Commands.argument("target", StringArgument.word())
-                                        .then(Commands.argument("req_id", StringArgument.word())
-                                                .then(Commands.argument("action", StringArgument.greedyString())
+                                .then(Commands.argument("target", StringArgumentType.word())
+                                        .then(Commands.argument("req_id", StringArgumentType.word())
+                                                .then(Commands.argument("action", StringArgumentType.greedyString())
                                                         .executes(ctx -> {
-                                                            String target = StringArgument.getString(ctx, "target");
-                                                            String reqId = StringArgument.getString(ctx, "req_id");
-                                                            String action = StringArgument.getString(ctx, "action");
+                                                            String target = StringArgumentType.getString(ctx, "target");
+                                                            String reqId = StringArgumentType.getString(ctx, "req_id");
+                                                            String action = StringArgumentType.getString(ctx, "action");
                                                             ClientProbeStore.clearRequest(reqId);
                                                             ClientProbeRequestPayload payload = new ClientProbeRequestPayload(reqId, action);
                                                             CommandSourceStack src = ctx.getSource();
@@ -529,9 +539,9 @@ public final class TestCommands {
                                                             return canSend ? 1 : 0;
                                                         })))))
                         .then(Commands.literal("client_probe_result")
-                                .then(Commands.argument("req_id", StringArgument.word())
+                                .then(Commands.argument("req_id", StringArgumentType.word())
                                         .executes(ctx -> {
-                                            String reqId = StringArgument.getString(ctx, "req_id");
+                                            String reqId = StringArgumentType.getString(ctx, "req_id");
                                             String result = ClientProbeStore.getResponse(reqId);
                                             if (result == null) {
                                                 ctx.getSource().sendSuccess(() -> Component.literal("pending=true"), false);
@@ -544,10 +554,10 @@ public final class TestCommands {
                                         })))
                         .then(Commands.literal("set_hunger")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("food", IntegerArgument.integer(0, 20))
+                                        .then(Commands.argument("food", IntegerArgumentType.integer(0, 20))
                                                 .executes(ctx -> {
                                                     ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                                    int food = IntegerArgument.getInteger(ctx, "food");
+                                                    int food = IntegerArgumentType.getInteger(ctx, "food");
                                                     player.getFoodData().setFoodLevel(food);
                                                     player.getFoodData().setSaturation(0.0F);
                                                     ctx.getSource().sendSuccess(() -> Component.literal("food=" + food), false);
@@ -560,12 +570,12 @@ public final class TestCommands {
                                             ServerLevel level = ctx.getSource().getLevel();
                                             // Spawn a zombie directly in front of the player's facing direction and apply melee damage from it
                                             var look = player.getLookAngle();
-                                            var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+                                            var zombie = EntityType.ZOMBIE.create(level);
                                             if (zombie == null) {
                                                 return 0;
                                             }
                                             zombie.setPos(player.getX() + look.x * 2.0, player.getY(), player.getZ() + look.z * 2.0);
-                                            boolean hurt = player.hurtServer(level, level.damageSources().mobAttack(zombie), 6.0F);
+                                            boolean hurt = player.hurt(level.damageSources().mobAttack(zombie), 6.0F);
                                             zombie.discard();
                                             ctx.getSource().sendSuccess(() -> Component.literal("hurt=" + hurt + " blocking=" + player.isBlocking()), false);
                                             return 1;
@@ -577,7 +587,7 @@ public final class TestCommands {
                                                     ServerPlayer attacker = EntityArgument.getPlayer(ctx, "attacker");
                                                     ServerPlayer defender = EntityArgument.getPlayer(ctx, "defender");
                                                     ServerLevel level = ctx.getSource().getLevel();
-                                                    boolean hurt = defender.hurtServer(level, level.damageSources().playerAttack(attacker), 4.0F);
+                                                    boolean hurt = defender.hurt(level.damageSources().playerAttack(attacker), 4.0F);
                                                     ctx.getSource().sendSuccess(() -> Component.literal("hurt=" + hurt + " defender_hp=" + defender.getHealth()), false);
                                                     return hurt ? 1 : 0;
                                                 }))))
@@ -586,42 +596,42 @@ public final class TestCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
                                             ServerLevel level = ctx.getSource().getLevel();
-                                            Pig pig = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
+                                            Pig pig = EntityType.PIG.create(level);
                                             if (pig == null) {
                                                 return 0;
                                             }
                                             pig.setPos(player.getX() + 1.5, player.getY(), player.getZ());
                                             level.addFreshEntity(pig);
-                                            pig.hurtServer(level, level.damageSources().playerAttack(player), 4.0F);
-                                            pig.hurtServer(level, level.damageSources().playerAttack(player), 100.0F);
+                                            pig.hurt(level.damageSources().playerAttack(player), 4.0F);
+                                            pig.hurt(level.damageSources().playerAttack(player), 100.0F);
                                             ctx.getSource().sendSuccess(() -> Component.literal("killed=true"), false);
                                             return 1;
                                         })))
                         .then(Commands.literal("damage_player")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("amount", IntegerArgument.integer(1, 1000))
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000))
                                                 .executes(ctx -> {
                                                     ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                                    int amount = IntegerArgument.getInteger(ctx, "amount");
+                                                    int amount = IntegerArgumentType.getInteger(ctx, "amount");
                                                     ServerLevel level = ctx.getSource().getLevel();
-                                                    boolean hurt = player.hurtServer(level, level.damageSources().generic(), amount);
+                                                    boolean hurt = player.hurt(level.damageSources().generic(), amount);
                                                     ctx.getSource().sendSuccess(() -> Component.literal("hurt=" + hurt + " alive=" + player.isAlive() + " hp=" + player.getHealth()), false);
                                                     return hurt ? 1 : 0;
                                                 }))))
                         .then(Commands.literal("change_dim")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .then(Commands.argument("dim", StringArgument.word())
+                                        .then(Commands.argument("dim", StringArgumentType.word())
                                                 .executes(ctx -> {
                                                     ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-                                                    String dim = StringArgument.getString(ctx, "dim");
+                                                    String dim = StringArgumentType.getString(ctx, "dim");
                                                     ResourceKey<Level> targetKey = "nether".equals(dim) ? Level.NETHER : Level.OVERWORLD;
                                                     ServerLevel targetLevel = ctx.getSource().getServer().getLevel(targetKey);
                                                     if (targetLevel == null) {
                                                         ctx.getSource().sendFailure(Component.literal("missing_dim=" + dim));
                                                         return 0;
                                                     }
-                                                    player.teleportTo(targetLevel, 0.5, 64.0, 0.5, java.util.Set.of(), 0.0F, 0.0F, true);
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("dim=" + player.level().dimension().identifier()), false);
+                                                    player.teleportTo(targetLevel, 0.5, 64.0, 0.5, java.util.Set.of(), 0.0F, 0.0F);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("dim=" + player.level().dimension().location()), false);
                                                     return 1;
                                                 }))))
                 ));
