@@ -21,7 +21,7 @@ public abstract class PotionSlotMixin extends Slot {
 
     @Inject(at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/advancements/critereon/BrewedPotionTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/Holder;)V",
+            target = "Lnet/minecraft/advancements/critereon/BrewedPotionTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/alchemy/Potion;)V",
             shift = At.Shift.BEFORE
     ), method = "onTake")
     private void onTake(Player player, ItemStack itemStack, CallbackInfo ci) {

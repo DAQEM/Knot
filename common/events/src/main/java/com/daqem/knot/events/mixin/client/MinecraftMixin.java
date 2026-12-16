@@ -77,7 +77,7 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     }
 
     @Inject(
-            method = {"disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", "clearClientLevel"},
+            method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Gui;onDisconnected()V",
@@ -158,8 +158,8 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
         }
     }
 
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;clear()V"))
-    private void knot$onClientQuit(Screen nextScreen, boolean keepResourcePacks, CallbackInfo ci) {
+    @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;clear()V"))
+    private void knot$onClientQuit(Screen nextScreen, CallbackInfo ci) {
         if (this.player != null) {
             ClientPlayerEvent.QUIT.invoker().onQuit(this.player);
         }

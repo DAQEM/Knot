@@ -1,6 +1,6 @@
 package com.daqem.knot.registry.menu;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -9,5 +9,5 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  */
 @FunctionalInterface
 public interface MenuConstructor<T extends AbstractContainerMenu> {
-    T create(int syncId, Inventory inventory, RegistryFriendlyByteBuf data);
+    T create(int syncId, Inventory inventory, FriendlyByteBuf data);
 }

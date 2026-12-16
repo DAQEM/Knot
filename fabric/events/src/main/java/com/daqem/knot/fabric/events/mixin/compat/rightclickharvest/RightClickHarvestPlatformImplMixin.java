@@ -46,7 +46,7 @@ public class RightClickHarvestPlatformImplMixin {
 
             // RCH calls postPlaceEvent BEFORE replacing the block.
             // By grabbing the state here, we get the mature crop state, which perfectly
-            // matches the snapshot behavior of NeoForge's EntityPlaceEvent.
+            // matches the snapshot behavior of Forge's EntityPlaceEvent.
             BlockState state = level.getBlockState(pos);
 
             // 3. Fire Knot's Place Block event for the replanting phase

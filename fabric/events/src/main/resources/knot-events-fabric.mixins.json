@@ -1,19 +1,21 @@
 {
   "required": true,
   "package": "com.daqem.knot.fabric.events.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "refmap": "knot.refmap.json",
+  "compatibilityLevel": "JAVA_17",
   "client": [
-    "client.GuiGraphicsMixin"
+    "client.DebugScreenOverlayMixin",
+    "client.GuiGraphicsMixin",
+    "client.GuiMixin"
   ],
   "mixins": [
     "AxeItemMixin",
     "BlockBehaviourMixin",
     "BlockItemMixin",
     "BucketItemMixin",
-    "ChunkStatusTasksMixin",
+    "ChunkMapMixin",
     "CommandsMixin",
     "HoeItemMixin",
-    "ItemStackMixin",
     "LivingEntityFabricMixin",
     "PlayerAdvancementsMixin",
     "ServerPlayerGameModeMixin",

@@ -15,7 +15,8 @@ public abstract class FishingHookMixin {
     @Inject(at = @At("HEAD"), method = "retrieve(Lnet/minecraft/world/item/ItemStack;)I")
     private void retrieve(ItemStack itemStack, CallbackInfoReturnable<Integer> info) {
         FishingHook fishingHook = (FishingHook)(Object)this;
-        if (fishingHook.getPlayerOwner() instanceof Player player) {
+        Player player = fishingHook.getPlayerOwner();
+        if (player != null) {
             PlayerEvent.ROD_REEL_IN.invoker().onRodReelIn(player, fishingHook);
         }
     }

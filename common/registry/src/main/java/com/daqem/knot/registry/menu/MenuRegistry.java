@@ -1,6 +1,6 @@
 package com.daqem.knot.registry.menu;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,7 +24,7 @@ public interface MenuRegistry {
     /**
      * Opens a menu for a player with optional extra data (buffer).
      */
-    void open(ServerPlayer player, MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraDataWriter);
+    void open(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraDataWriter);
 
     /**
      * Opens a menu for a player without extra data.

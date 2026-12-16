@@ -35,9 +35,9 @@ public interface TestItems {
                     .food(
                             new FoodProperties.Builder()
                                     .nutrition(4)
-                                    .saturationModifier(0.3f)
+                                    .saturationMod(0.3f)
                                     .effect(new MobEffectInstance(
-                                            BuiltInRegistries.MOB_EFFECT.wrapAsHolder(TestMobEffects.TEST_EFFECT.get()),
+                                            TestMobEffects.TEST_EFFECT.get(),
                                             200, // Duration in ticks (10 seconds)
                                             0    // Amplifier (Level 1)
                                     ), 1.0f)

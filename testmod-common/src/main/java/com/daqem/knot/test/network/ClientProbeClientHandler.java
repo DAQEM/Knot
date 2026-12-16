@@ -9,20 +9,16 @@ import com.daqem.knot.test.client.TestClientEventTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.component.Unbreakable;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -125,7 +121,6 @@ public final class ClientProbeClientHandler {
             return "error=no_level";
         }
         var mgr = KnotModClient.ITEM_OVERRIDE_MANAGER;
-        var enchantLookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         List<String> failures = new ArrayList<>();
         int passed = 0;
         int total = 0;
@@ -133,7 +128,7 @@ public final class ClientProbeClientHandler {
         // 1. CustomName exact: stick named "Wand" -> minecraft:blaze_rod
         total++;
         ItemStack wand = new ItemStack(Items.STICK);
-        wand.set(DataComponents.CUSTOM_NAME, Component.literal("Wand"));
+        wand.setHoverName(Component.literal("Wand"));
         if (checkOverride(mgr.getOverrideModel(wand, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:blaze_rod", "custom_name_exact", failures)) {
             passed++;
         }
@@ -141,7 +136,7 @@ public final class ClientProbeClientHandler {
         // 2. CustomName regex: gold_nugget named "GoldCoin" -> minecraft:sunflower
         total++;
         ItemStack coin = new ItemStack(Items.GOLD_NUGGET);
-        coin.set(DataComponents.CUSTOM_NAME, Component.literal("GoldCoin"));
+        coin.setHoverName(Component.literal("GoldCoin"));
         if (checkOverride(mgr.getOverrideModel(coin, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:sunflower", "custom_name_regex", failures)) {
             passed++;
         }
@@ -166,44 +161,38 @@ public final class ClientProbeClientHandler {
         ItemStack ingot = new ItemStack(Items.IRON_INGOT);
         ResourceLocation guiModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GUI);
         ResourceLocation groundModel = mgr.getOverrideModel(ingot, level, mc.player, 0, ItemDisplayContext.GROUND);
-        if (ResourceLocation.parse("minecraft:emerald").equals(guiModel) && groundModel == null) {
+        if (new ResourceLocation("minecraft:emerald").equals(guiModel) && groundModel == null) {
             passed++;
         } else {
             failures.add("display_context(gui=" + guiModel + ",ground=" + groundModel + ")");
         }
 
-        // 6. Component presence: unbreakable diamond_chestplate -> minecraft:netherite_chestplate
+        // 6. NBT presence: unbreakable diamond_chestplate -> minecraft:netherite_chestplate
         total++;
         ItemStack unbreakableChest = new ItemStack(Items.DIAMOND_CHESTPLATE);
-        unbreakableChest.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-        if (checkOverride(mgr.getOverrideModel(unbreakableChest, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:netherite_chestplate", "component_presence", failures)) {
+        unbreakableChest.getOrCreateTag().putBoolean("Unbreakable", true);
+        if (checkOverride(mgr.getOverrideModel(unbreakableChest, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:netherite_chestplate", "nbt_presence", failures)) {
             passed++;
         }
 
-        // 7. Component value: potion with minecraft:invisibility -> minecraft:glass_bottle
+        // 7. NBT value: potion with minecraft:invisibility -> minecraft:glass_bottle
         total++;
-        ItemStack invisPotion = new ItemStack(Items.POTION);
-        invisPotion.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.INVISIBILITY));
-        if (checkOverride(mgr.getOverrideModel(invisPotion, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:glass_bottle", "component_value", failures)) {
+        ItemStack invisPotion = PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.INVISIBILITY);
+        if (checkOverride(mgr.getOverrideModel(invisPotion, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:glass_bottle", "nbt_value", failures)) {
             passed++;
         }
 
         // 8. Enchantment: iron_sword with sharpness 1 -> minecraft:diamond_sword
         total++;
         ItemStack sharpSword = new ItemStack(Items.IRON_SWORD);
-        Holder<Enchantment> sharpness = enchantLookup.getOrThrow(Enchantments.SHARPNESS);
-        sharpSword.enchant(sharpness, 1);
+        sharpSword.enchant(Enchantments.SHARPNESS, 1);
         if (checkOverride(mgr.getOverrideModel(sharpSword, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:diamond_sword", "enchantment", failures)) {
             passed++;
         }
 
         // 9. StoredEnchantment: enchanted_book with mending -> minecraft:experience_bottle
         total++;
-        ItemStack mendingBook = new ItemStack(Items.ENCHANTED_BOOK);
-        Holder<Enchantment> mending = enchantLookup.getOrThrow(Enchantments.MENDING);
-        ItemEnchantments.Mutable stored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-        stored.set(mending, 1);
-        mendingBook.set(DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
+        ItemStack mendingBook = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.MENDING, 1));
         if (checkOverride(mgr.getOverrideModel(mendingBook, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:experience_bottle", "stored_enchantment", failures)) {
             passed++;
         }
@@ -211,7 +200,7 @@ public final class ClientProbeClientHandler {
         // 10. Combined: 32 slime_ball named "Bouncy" -> minecraft:magma_cream
         total++;
         ItemStack bouncySlime = new ItemStack(Items.SLIME_BALL, 32);
-        bouncySlime.set(DataComponents.CUSTOM_NAME, Component.literal("Bouncy"));
+        bouncySlime.setHoverName(Component.literal("Bouncy"));
         if (checkOverride(mgr.getOverrideModel(bouncySlime, level, mc.player, 0, ItemDisplayContext.GUI), "minecraft:magma_cream", "combined", failures)) {
             passed++;
         }
@@ -229,7 +218,7 @@ public final class ClientProbeClientHandler {
     }
 
     private static boolean checkOverride(ResourceLocation actual, String expected, String name, List<String> failures) {
-        if (ResourceLocation.parse(expected).equals(actual)) {
+        if (new ResourceLocation(expected).equals(actual)) {
             return true;
         }
         failures.add(name + "(expected=" + expected + ",actual=" + actual + ")");

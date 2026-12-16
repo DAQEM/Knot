@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record DisplayContextCondition(ItemDisplayContext context) implements ItemOverrideCondition {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "display_context");
+    public static final ResourceLocation ID = new ResourceLocation("knot", "display_context");
 
     public static final MapCodec<DisplayContextCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             StringRepresentable.fromEnum(ItemDisplayContext::values).fieldOf("context").forGetter(DisplayContextCondition::context)

@@ -1,0 +1,33 @@
+plugins {
+    id 'knot-submodule'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+legacyForge {
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        obfuscateJar = false
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+}
+
+dependencies {
+    [':common-api', ':common-core', ':common-registry'].each {
+        compileOnly(project(it)) {
+            attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common') }
+        }
+    }
+}
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations.named("$variant") { attributes { attribute(loaderAttribute, 'forge') } }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
+        configurations.named("$variant") { attributes { attribute(loaderAttribute, 'forge') } }
+    }
+}

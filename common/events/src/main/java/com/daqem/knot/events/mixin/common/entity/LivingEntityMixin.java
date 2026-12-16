@@ -3,6 +3,8 @@ package com.daqem.knot.events.mixin.common.entity;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.EntityEvent;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -11,6 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import org.apache.commons.lang3.mutable.MutableFloat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -54,6 +57,30 @@ public abstract class LivingEntityMixin extends Entity {
                 cir.setReturnValue(false);
             }
         }
+    }
+
+    @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSleeping()Z"), cancellable = true)
+    private void knot$onHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) LocalFloatRef amountRef) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        MutableFloat damage = new MutableFloat(amountRef.get());
+
+        if (self instanceof ServerPlayer player && PlayerEvent.ENTITY_HURT_PLAYER.invoker().onEntityHurtPlayer(player, source, damage).cancelsEvent()) {
+            cir.setReturnValue(false);
+            return;
+        }
+
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            if (EntityEvent.PLAYER_HURT_ENTITY.invoker().onPlayerHurtEntity(attacker, self, source, damage).cancelsEvent()) {
+                cir.setReturnValue(false);
+                return;
+            }
+            if (self instanceof ServerPlayer defender && PlayerEvent.PLAYER_HURT_PLAYER.invoker().onPlayerHurtPlayer(attacker, defender, source, damage).cancelsEvent()) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        amountRef.set(damage.floatValue());
     }
 
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)

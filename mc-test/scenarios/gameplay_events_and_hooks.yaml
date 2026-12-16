@@ -292,12 +292,12 @@ cases:
           expr: "hurt_doubled.output[0] contains 'before=0 after=10'"
           message: "ItemEvent.HURT_ITEM mutable damage modification must apply on both loaders"
       - server.run_command: { command: "knot_test flag double_item_damage false" }
-      # Break a 1-durability wooden shovel by mining dirt in-game -> fires ItemEvent.ITEM_BREAK on both Fabric & NeoForge
+      # Break a 1-durability wooden shovel by mining dirt in-game -> fires ItemEvent.ITEM_BREAK on both Fabric & Forge
       - server.player.clear_inventory: { name: "alice" }
       - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 32.0 }
       - client.alice.input.look: { yaw: 0.0, pitch: 32.0 }
       - server.world.set_block: { pos: [0, 4, 2], block: "minecraft:dirt" }
-      - server.player.give: { name: "alice", item: "minecraft:wooden_shovel", count: 1, components: { "minecraft:damage": 58 } }
+      - server.run_command: { command: "give alice minecraft:wooden_shovel{Damage:58}" }
       - server.wait_ticks: { ticks: 5 }
       - client.alice.input.attack: { hold_ticks: 15 }
       - wait_until:
@@ -344,7 +344,7 @@ cases:
       - assert:
           expr: "len(after_eat.effects) >= 1"
           message: "Eating knot_test:test_food must fire PlayerEvent.EAT and apply custom TestMobEffects.TEST_EFFECT"
-      # 2. PlayerEvent.BLOCK_WITH_SHIELD (26.3 LivingEntityFabricMixin / NeoForge parity)
+      # 2. PlayerEvent.BLOCK_WITH_SHIELD (26.3 LivingEntityFabricMixin / Forge parity)
       - server.player.clear_inventory: { name: "alice" }
       - server.player.give: { name: "alice", item: "minecraft:shield", count: 1 }
       - server.wait_ticks: { ticks: 5 }

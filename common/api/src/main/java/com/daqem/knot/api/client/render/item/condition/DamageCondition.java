@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record DamageCondition(float minPercent, float maxPercent) implements ItemOverrideCondition {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "damage");
+    public static final ResourceLocation ID = new ResourceLocation("knot", "damage");
 
     public static final MapCodec<DamageCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.FLOAT.optionalFieldOf("min_percent", 0.0f).forGetter(DamageCondition::minPercent),

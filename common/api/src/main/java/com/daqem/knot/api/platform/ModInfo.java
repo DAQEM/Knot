@@ -30,7 +30,7 @@ public interface ModInfo {
 
     /**
      * Gets a list of all root paths for this mod.
-     * (Fabric mods can have multiple root paths if they use nested jars or specific source sets. NeoForge usually has one).
+     * (Fabric mods can have multiple root paths if they use nested jars or specific source sets. Forge usually has one).
      * Useful for reading internal assets via NIO (e.g. Files.readAllBytes(path.resolve("data/..."))).
      *
      * @return A list of root paths belonging to the mod.

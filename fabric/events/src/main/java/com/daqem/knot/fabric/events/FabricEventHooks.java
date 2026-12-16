@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageDecoratorEvent;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -22,6 +22,8 @@ import net.minecraft.world.InteractionResult;
 import org.apache.commons.lang3.mutable.MutableObject;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import com.daqem.knot.events.client.ClientCommandEvent;
+
+import java.util.concurrent.CompletableFuture;
 
 public final class FabricEventHooks {
 
@@ -64,7 +66,7 @@ public final class FabricEventHooks {
         ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.CONTENT_PHASE, (sender, message) -> {
             MutableObject<Component> mutable = new MutableObject<>(message);
             ServerChatEvent.DECORATE.invoker().onDecorateChat(sender, mutable);
-            return mutable.getValue();
+            return CompletableFuture.completedFuture(mutable.getValue());
         });
 
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
@@ -73,9 +75,9 @@ public final class FabricEventHooks {
         });
 
         // Loot Table Modification
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
+        LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
             LootEvent.MODIFY_LOOT_TABLE.invoker().onModifyLootTable(
-                    key,
+                    id,
                     tableBuilder::withPool,
                     source.isBuiltin()
             );

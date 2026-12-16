@@ -17,7 +17,7 @@ public class KnotModClient {
         ItemOverrideConditionTypes.register(DamageCondition.ID, DamageCondition.CODEC);
         ItemOverrideConditionTypes.register(StackSizeCondition.ID, StackSizeCondition.CODEC);
         ItemOverrideConditionTypes.register(DisplayContextCondition.ID, DisplayContextCondition.CODEC);
-        ItemOverrideConditionTypes.register(ComponentCondition.ID, ComponentCondition.CODEC);
+        ItemOverrideConditionTypes.register(NbtCondition.ID, NbtCondition.CODEC);
 
         Knot.RELOAD_REGISTRY.registerAssets(KnotMod.API.getId("item_overrides"), ITEM_OVERRIDE_MANAGER);
     }

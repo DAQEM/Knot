@@ -1,15 +1,15 @@
 # Permission node requirements that are decided by a permission manager: PermissionCheckEvent of
-# fabric-permissions-api on Fabric, and a custom IPermissionHandler on NeoForge.
+# fabric-permissions-api on Fabric, and a custom IPermissionHandler on Forge.
 name: knot_permission_requirements_manager
 topology:
   server: true
   clients: [bob]
 
 setup:
-  # Selects the handler on NeoForge, which only reads it on startup. Fabric ignores the file.
+  # Selects the handler on Forge, which only reads it on startup. Fabric ignores the file.
   - fs.write:
-      path: "config/neoforge-synced.toml"
-      content: "permissionHandler = \"knot_test:permissions\"\n"
+      path: "world/serverconfig/forge-server.toml"
+      content: "[server]\npermissionHandler = \"knot_test:permissions\"\n"
       scope: server
   - server.restart: {}
   - server.audit_mixins: {}

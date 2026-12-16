@@ -30,6 +30,6 @@ public final class VanillaTabs {
     private VanillaTabs() {}
 
     private static ResourceKey<CreativeModeTab> create(String name) {
-        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation(name));
     }
 }

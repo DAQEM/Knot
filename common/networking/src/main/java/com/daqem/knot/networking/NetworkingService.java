@@ -1,8 +1,8 @@
 package com.daqem.knot.networking;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import com.daqem.knot.api.codec.StreamCodec;
+import com.daqem.knot.networking.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -13,13 +13,13 @@ public interface NetworkingService {
 
     <T extends CustomPacketPayload> void registerServerbound(
             CustomPacketPayload.Type<@NotNull T> type,
-            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            StreamCodec<? super FriendlyByteBuf, T> codec,
             Supplier<BiConsumer<T, ServerboundContext>> handler
     );
 
     <T extends CustomPacketPayload> void registerClientbound(
             CustomPacketPayload.Type<@NotNull T> type,
-            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            StreamCodec<? super FriendlyByteBuf, T> codec,
             Supplier<BiConsumer<T, ClientboundContext>> handler
     );
 

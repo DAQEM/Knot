@@ -75,7 +75,7 @@ public class Knot {
     }
 
     public ResourceLocation getId(String path) {
-        return ResourceLocation.fromNamespaceAndPath(this.modId, path);
+        return new ResourceLocation(this.modId, path);
     }
 
     public MutableComponent translatable(String key) {

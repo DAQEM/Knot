@@ -64,7 +64,7 @@ public interface PermissionsService {
      * Players are checked like {@link #check(ServerPlayer, String, int)} does. Sources without a player of
      * their own, such as the console, command blocks and functions, are checked against the fallback level.
      * <p>
-     * Create the requirement while registering commands. NeoForge only accepts permission nodes until the server has
+     * Create the requirement while registering commands. Forge only accepts permission nodes until the server has
      * started, so a node that first appears after a later {@code /reload} uses the fallback level until the next start.
      *
      * @param permissionNode The full permission node (e.g., "knot.command.fly").

@@ -6,7 +6,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,8 +23,9 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
     @Inject( method = "onTake", at = @At("HEAD"))
     private void knot$onRecipeCrafted(Player player, ItemStack itemStack, CallbackInfo ci) {
         if (player instanceof ServerPlayer serverPlayer) {
-            if (this.resultSlots.getRecipeUsed() instanceof RecipeHolder<?> recipeHolder) {
-                ItemEvent.CRAFT_ITEM.invoker().onCraftItem(serverPlayer, recipeHolder.value(), itemStack);
+            Recipe<?> recipe = this.resultSlots.getRecipeUsed();
+            if (recipe != null) {
+                ItemEvent.CRAFT_ITEM.invoker().onCraftItem(serverPlayer, recipe, itemStack);
             }
         }
     }

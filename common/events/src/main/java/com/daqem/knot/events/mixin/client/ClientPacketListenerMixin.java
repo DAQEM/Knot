@@ -4,13 +4,14 @@ import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.client.ClientChatEvent;
 import com.daqem.knot.events.client.ClientPlayerEvent;
 import com.daqem.knot.events.client.ClientRecipeEvent;
-import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.apache.commons.lang3.mutable.MutableObject;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,13 +21,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
-public abstract class ClientPacketListenerMixin extends ClientCommonPacketListenerImpl {
+public abstract class ClientPacketListenerMixin {
 
     @Shadow public abstract RecipeManager getRecipeManager();
 
-    protected ClientPacketListenerMixin(net.minecraft.client.Minecraft minecraft, net.minecraft.network.Connection connection, net.minecraft.client.multiplayer.CommonListenerCookie commonListenerCookie) {
-        super(minecraft, connection, commonListenerCookie);
-    }
+    @Shadow @Final private Minecraft minecraft;
 
     @Unique
     private boolean knot$cancelNextChat = false;
@@ -59,7 +58,7 @@ public abstract class ClientPacketListenerMixin extends ClientCommonPacketListen
         ClientPlayerEvent.JOIN.invoker().onJoin(this.minecraft.player);
     }
 
-    @Inject(method = "handleRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addEntity(Lnet/minecraft/world/entity/Entity;)V"))
+    @Inject(method = "handleRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addPlayer(ILnet/minecraft/client/player/AbstractClientPlayer;)V"))
     private void knot$onClientRespawn(ClientboundRespawnPacket packet, CallbackInfo ci) {
         ClientPlayerEvent.RESPAWN.invoker().onRespawn(this.minecraft.player);
     }

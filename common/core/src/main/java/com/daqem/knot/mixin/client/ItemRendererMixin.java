@@ -53,7 +53,7 @@ public abstract class ItemRendererMixin {
         ResourceLocation override = KnotModClient.ITEM_OVERRIDE_MANAGER.getOverrideModel(stack, clientLevel, entity, seed, ItemOverrideManager.getDisplayContext());
         if (override != null) {
             ModelManager modelManager = this.itemModelShaper.getModelManager();
-            BakedModel model = modelManager.getModel(ModelResourceLocation.inventory(override));
+            BakedModel model = modelManager.getModel(new ModelResourceLocation(override, "inventory"));
             BakedModel resolved = model.getOverrides().resolve(model, stack, clientLevel, entity, seed);
             this.knot$overrideModel = resolved == null ? modelManager.getMissingModel() : resolved;
             cir.setReturnValue(this.knot$overrideModel);

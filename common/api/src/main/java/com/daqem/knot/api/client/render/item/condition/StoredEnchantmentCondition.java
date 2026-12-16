@@ -5,15 +5,17 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.jetbrains.annotations.Nullable;
 
 public record StoredEnchantmentCondition(
@@ -22,7 +24,7 @@ public record StoredEnchantmentCondition(
         int maxLevel
 ) implements ItemOverrideCondition {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "stored_enchantment");
+    public static final ResourceLocation ID = new ResourceLocation("knot", "stored_enchantment");
 
     public static final MapCodec<StoredEnchantmentCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ResourceKey.codec(Registries.ENCHANTMENT).fieldOf("enchantment").forGetter(StoredEnchantmentCondition::enchantment),
@@ -37,10 +39,11 @@ public record StoredEnchantmentCondition(
 
     @Override
     public boolean test(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (var entry : enchantments.entrySet()) {
-            if (entry.getKey().is(enchantment)) {
-                int lvl = entry.getIntValue();
+        ListTag enchantments = EnchantedBookItem.getEnchantments(stack);
+        for (int i = 0; i < enchantments.size(); i++) {
+            CompoundTag entry = enchantments.getCompound(i);
+            if (enchantment.location().equals(EnchantmentHelper.getEnchantmentId(entry))) {
+                int lvl = EnchantmentHelper.getEnchantmentLevel(entry);
                 return lvl >= minLevel && lvl <= maxLevel;
             }
         }

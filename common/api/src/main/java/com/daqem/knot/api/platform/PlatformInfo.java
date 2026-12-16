@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 public interface PlatformInfo {
 
     /**
-     * @return The current platform (e.g., FABRIC or NEOFORGE).
+     * @return The current platform (e.g., FABRIC or FORGE).
      */
     KnotPlatform getPlatform();
 
@@ -72,7 +72,7 @@ public interface PlatformInfo {
     Path getModsFolder();
 
     /**
-     * @return The current Minecraft version string (e.g. "1.21.11").
+     * @return The current Minecraft version string (e.g. "1.20.1").
      */
     default String getMinecraftVersion() {
         return SharedConstants.getCurrentVersion().getName();

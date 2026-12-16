@@ -2,6 +2,7 @@ package com.daqem.knot.events.mixin.common.entity.player;
 
 import com.daqem.knot.api.world.entity.MovementType;
 import com.daqem.knot.api.world.entity.player.KnotServerPlayer;
+import com.daqem.knot.events.common.entity.player.MovementTracker;
 import com.daqem.knot.events.compat.apothic_enchanting.ApothicEnchantingCompat;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.TickEvent;
@@ -27,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
-public abstract class ServerPlayerMixin extends Player implements KnotServerPlayer {
+public abstract class ServerPlayerMixin extends Player implements KnotServerPlayer, MovementTracker {
 
     @Unique
     private MovementType knot$previousMovementType = MovementType.IDLE;
@@ -83,8 +84,8 @@ public abstract class ServerPlayerMixin extends Player implements KnotServerPlay
         return this.knot$totalHorseRideCm;
     }
 
-    @Inject(method = "checkMovementStatistics", at = @At("HEAD"))
-    public void onCheckMovementStatistics(double movedX, double movedY, double movedZ, CallbackInfo ci) {
+    @Override
+    public void knot$trackMovement(double movedX, double movedY, double movedZ) {
         MovementType currentMovementType = MovementType.IDLE;
         int distanceInCm = 0;
 

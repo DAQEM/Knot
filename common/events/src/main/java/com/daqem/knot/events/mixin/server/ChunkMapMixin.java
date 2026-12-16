@@ -20,7 +20,7 @@ public abstract class ChunkMapMixin {
     @Final
     ServerLevel level;
 
-    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;write(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)Ljava/util/concurrent/CompletableFuture;", ordinal = 0))
+    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;write(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)V", ordinal = 0))
     private void knot$onChunkSave(ChunkAccess chunk, CallbackInfoReturnable<Boolean> cir, @Local CompoundTag data) {
         ServerChunkEvent.SAVE_DATA.invoker().onSaveData(chunk, this.level, data);
     }

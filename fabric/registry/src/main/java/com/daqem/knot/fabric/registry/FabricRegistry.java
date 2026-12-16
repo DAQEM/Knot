@@ -27,7 +27,7 @@ public class FabricRegistry<T> implements com.daqem.knot.registry.Registry<T> {
         if (registered) {
             throw new IllegalStateException("Cannot register new entries after registry has been initialized.");
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(modId, name);
+        ResourceLocation id = new ResourceLocation(modId, name);
         ResourceKey<? extends Registry<I>> specificRegistryKey = (ResourceKey<? extends Registry<I>>) this.registry.key();
         FabricRegistryEntry<I> entry = new FabricRegistryEntry<>(specificRegistryKey, id, factory);
         entries.put(id, (FabricRegistryEntry<T>) entry);

@@ -6,10 +6,11 @@ import com.daqem.knot.events.EventResult;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.apache.commons.lang3.mutable.MutableInt;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -31,7 +32,10 @@ public interface ClientTooltipEvent {
     Event<AdjustPosition> ADJUST_POSITION = EventFactory.createLoop(AdjustPosition.class);
 
     interface GatherComponents {
-        void onGatherTooltipComponents(ItemStack stack, Item.TooltipContext context, TooltipFlag flag, List<Component> lines);
+        /**
+         * @param player The player that looks at the item, or {@code null} when the game indexes items for the search.
+         */
+        void onGatherTooltipComponents(ItemStack stack, @Nullable Player player, TooltipFlag flag, List<Component> lines);
     }
 
     interface BeforeRender {

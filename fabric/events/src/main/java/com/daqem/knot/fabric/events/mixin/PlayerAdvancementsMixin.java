@@ -1,7 +1,7 @@
 package com.daqem.knot.fabric.events.mixin;
 
 import com.daqem.knot.events.common.entity.player.AdvancementEvent;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,11 +19,11 @@ public abstract class PlayerAdvancementsMixin {
             method = "award",
             at = @At(
                     value = "INVOKE",
-                    target = "Ljava/util/Optional;ifPresent(Ljava/util/function/Consumer;)V",
+                    target = "Lnet/minecraft/advancements/AdvancementRewards;grant(Lnet/minecraft/server/level/ServerPlayer;)V",
                     shift = At.Shift.AFTER
             )
     )
-    private void knot$onAwardAdvancement(AdvancementHolder holder, String criterion, CallbackInfoReturnable<Boolean> cir) {
-        AdvancementEvent.ADVANCEMENT.invoker().onAdvancement(this.player, holder);
+    private void knot$onAwardAdvancement(Advancement advancement, String criterion, CallbackInfoReturnable<Boolean> cir) {
+        AdvancementEvent.ADVANCEMENT.invoker().onAdvancement(this.player, advancement);
     }
 }

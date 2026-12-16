@@ -2,7 +2,6 @@ package com.daqem.knot.events.client;
 
 import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
@@ -21,10 +20,10 @@ public interface ClientHudEvent {
          * Fired immediately after the vanilla HUD finishes rendering.
          * Perfect for drawing custom bars, text, or overlay icons on the screen.
          *
-         * @param graphics     The graphics context used for drawing.
-         * @param deltaTracker Tracker for partial ticks and frame time.
+         * @param graphics    The graphics context used for drawing.
+         * @param partialTick The fraction of the current tick that has passed.
          */
-        void onRenderHud(GuiGraphics graphics, DeltaTracker deltaTracker);
+        void onRenderHud(GuiGraphics graphics, float partialTick);
     }
 
     interface DebugText {

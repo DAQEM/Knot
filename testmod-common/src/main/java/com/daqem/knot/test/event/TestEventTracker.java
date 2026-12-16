@@ -285,12 +285,12 @@ public final class TestEventTracker {
             }
             return EventResult.PASS;
         });
-        Knot.Events.Advancement.ADVANCEMENT.register((player, holder) -> {
+        Knot.Events.Advancement.ADVANCEMENT.register((player, advancement) -> {
             inc("advancement");
-            setMeta("last_advancement", holder.id().toString());
+            setMeta("last_advancement", advancement.getId().toString());
         });
-        Knot.Events.Loot.MODIFY_LOOT_TABLE.register((key, context, builtin) -> {
-            if (key.location().equals(ResourceLocation.withDefaultNamespace("entities/pig"))) {
+        Knot.Events.Loot.MODIFY_LOOT_TABLE.register((id, context, builtin) -> {
+            if (id.equals(new ResourceLocation("entities/pig"))) {
                 inc("loot_modify_pig");
                 context.addPool(LootPool.lootPool()
                         .add(LootItem.lootTableItem(TestItems.TEST_ITEM.get())));

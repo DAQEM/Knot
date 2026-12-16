@@ -25,9 +25,9 @@ public abstract class AbstractFurnaceBlockEntityMixin {
     private void awardUsedRecipesAndPopExperience(ServerPlayer serverPlayer, CallbackInfo ci) {
         ServerLevel serverLevel = serverPlayer.serverLevel();
         this.recipesUsed.forEach((recipeId, recipeCount) -> serverLevel.getRecipeManager().byKey(recipeId).ifPresent((recipe) -> {
-            if (recipe.value() instanceof IAbstractCookingRecipe cookingRecipe) {
+            if (recipe instanceof IAbstractCookingRecipe cookingRecipe) {
                 for (int i = 0; i < recipeCount; i++) {
-                    PlayerEvent.SMELT_ITEM.invoker().onSmeltItem(serverPlayer, recipe.value(), cookingRecipe.knot$getResult(),
+                    PlayerEvent.SMELT_ITEM.invoker().onSmeltItem(serverPlayer, recipe, cookingRecipe.knot$getResult(),
                             ((AbstractFurnaceBlockEntity) (Object) this).getBlockPos(), serverLevel);
                 }
             }

@@ -28,8 +28,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,18 +45,17 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
@@ -67,7 +65,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -93,6 +90,15 @@ public final class TestCommands {
         protected int getBurnDuration(@NotNull ItemStack fuel) {
             return super.getBurnDuration(fuel);
         }
+    }
+
+    private static ItemStack craftWithLapis(ServerLevel level, ItemStack stack) {
+        NonNullList<ItemStack> items = NonNullList.of(ItemStack.EMPTY, stack, new ItemStack(Items.LAPIS_LAZULI));
+        // The menu is only told about changes, and there are none
+        CraftingContainer container = new TransientCraftingContainer(null, 2, 1, items);
+        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, container, level)
+                .map(recipe -> recipe.assemble(container, level.registryAccess()))
+                .orElse(ItemStack.EMPTY);
     }
 
     @FunctionalInterface
@@ -181,7 +187,7 @@ public final class TestCommands {
                                     boolean customHasItem = customTab.getDisplayItems().stream()
                                             .anyMatch(s -> s.is(TestItems.TEST_ITEM.get()));
                                     CreativeModeTab naturalTab = BuiltInRegistries.CREATIVE_MODE_TAB.getOrThrow(
-                                            ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("natural_blocks"))
+                                            ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("natural_blocks"))
                                     );
                                     List<Item> naturalItems = naturalTab.getDisplayItems().stream()
                                             .map(ItemStack::getItem)
@@ -210,37 +216,20 @@ public final class TestCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
                                     return burnTime;
                                 }))
-                        .then(Commands.literal("test_components_recipe")
+                        .then(Commands.literal("test_nbt_recipe")
                                 .executes(ctx -> {
                                     ServerLevel level = ctx.getSource().getLevel();
-                                    var enchantLookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-                                    Holder<Enchantment> lure = enchantLookup.getOrThrow(Enchantments.LURE);
-                                    Holder<Enchantment> sharpness = enchantLookup.getOrThrow(Enchantments.SHARPNESS);
 
                                     // 1. Matching enchanted book (lure 1) + lapis -> knot_test:test_item
-                                    ItemStack lureBook = new ItemStack(Items.ENCHANTED_BOOK);
-                                    ItemEnchantments.Mutable lureMut = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-                                    lureMut.set(lure, 1);
-                                    lureBook.set(DataComponents.STORED_ENCHANTMENTS, lureMut.toImmutable());
-                                    CraftingInput matchInput = CraftingInput.of(2, 1, List.of(lureBook, new ItemStack(Items.LAPIS_LAZULI)));
-                                    Optional<RecipeHolder<CraftingRecipe>> matchRecipe = level.getServer().getRecipeManager()
-                                            .getRecipeFor(RecipeType.CRAFTING, matchInput, level);
-                                    boolean matchedExpected = matchRecipe.isPresent()
-                                            && matchRecipe.get().value().assemble(matchInput, level.registryAccess()).is(TestItems.TEST_ITEM.get());
+                                    ItemStack lureBook = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.FISHING_SPEED, 1));
+                                    boolean matchedExpected = craftWithLapis(level, lureBook).is(TestItems.TEST_ITEM.get());
 
                                     // 2. Wrong enchantment book (sharpness 1) + lapis -> must NOT match
-                                    ItemStack sharpBook = new ItemStack(Items.ENCHANTED_BOOK);
-                                    ItemEnchantments.Mutable sharpMut = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-                                    sharpMut.set(sharpness, 1);
-                                    sharpBook.set(DataComponents.STORED_ENCHANTMENTS, sharpMut.toImmutable());
-                                    CraftingInput wrongInput = CraftingInput.of(2, 1, List.of(sharpBook, new ItemStack(Items.LAPIS_LAZULI)));
-                                    boolean wrongMatched = level.getServer().getRecipeManager()
-                                            .getRecipeFor(RecipeType.CRAFTING, wrongInput, level).isPresent();
+                                    ItemStack sharpBook = EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.SHARPNESS, 1));
+                                    boolean wrongMatched = !craftWithLapis(level, sharpBook).isEmpty();
 
                                     // 3. Plain enchanted book (no stored enchants) + lapis -> must NOT match
-                                    CraftingInput plainInput = CraftingInput.of(2, 1, List.of(new ItemStack(Items.ENCHANTED_BOOK), new ItemStack(Items.LAPIS_LAZULI)));
-                                    boolean plainMatched = level.getServer().getRecipeManager()
-                                            .getRecipeFor(RecipeType.CRAFTING, plainInput, level).isPresent();
+                                    boolean plainMatched = !craftWithLapis(level, new ItemStack(Items.ENCHANTED_BOOK)).isEmpty();
 
                                     String msg = "matched=" + matchedExpected + " wrong_rejected=" + (!wrongMatched) + " plain_rejected=" + (!plainMatched);
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
@@ -339,7 +328,7 @@ public final class TestCommands {
                                             boolean excludesVolatile = !serialized.contains("Fire") && !serialized.contains("HurtTime");
                                             Entity deserialized = EntityHooks.deserializeEntity(
                                                     serialized,
-                                                    ResourceLocation.withDefaultNamespace("pig"),
+                                                    new ResourceLocation("pig"),
                                                     level,
                                                     new BlockPos(2, 4, 4)
                                             );
@@ -473,7 +462,7 @@ public final class TestCommands {
                                                     int amount = IntegerArgumentType.getInteger(ctx, "amount");
                                                     ItemStack stack = player.getMainHandItem();
                                                     int beforeDmg = stack.getDamageValue();
-                                                    stack.hurtAndBreak(amount, player, EquipmentSlot.MAINHAND);
+                                                    stack.hurtAndBreak(amount, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
                                                     int afterDmg = stack.getDamageValue();
                                                     String msg = "before=" + beforeDmg + " after=" + afterDmg + " empty=" + stack.isEmpty();
                                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), false);

@@ -6,12 +6,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,7 +24,7 @@ public class BoxOfSecretsBlock extends Block {
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hitResult) {
+    public @NotNull InteractionResult use(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hitResult) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
 
             // Define the MenuProvider on the fly
@@ -37,7 +36,7 @@ public class BoxOfSecretsBlock extends Block {
 
                 @Override
                 public AbstractContainerMenu createMenu(int i, @NotNull Inventory inventory, @NotNull Player player) {
-                    // We use the raw BlockPos 'pos' from the useWithoutItem method.
+                    // We use the raw BlockPos 'pos' from the use method.
                     return new BoxOfSecretsMenu(i, inventory, pos);
                 }
             };
@@ -45,6 +44,6 @@ public class BoxOfSecretsBlock extends Block {
             // Use Knot to open the menu and tell the client about the position
             Knot.MENU_REGISTRY.open(serverPlayer, containerProvider, buf -> buf.writeBlockPos(pos));
         }
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 }

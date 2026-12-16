@@ -1,20 +1,16 @@
 package com.daqem.knot.registry.pack;
 
 import com.daqem.knot.api.Logger;
+import net.minecraft.FileUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.PackLocationInfo;
-import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.FolderRepositorySource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.FileUtil;
-import net.minecraft.world.level.validation.DirectoryValidator;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 public class GlobalPackRepository extends FolderRepositorySource {
@@ -23,10 +19,8 @@ public class GlobalPackRepository extends FolderRepositorySource {
     private final PackType packType;
     private final PackSource packSource;
 
-    private static final PackSelectionConfig FORCED_CONFIG = new PackSelectionConfig(true, Pack.Position.TOP, true);
-
     public GlobalPackRepository(Path folder, PackType packType, PackSource packSource) {
-        super(folder, packType, packSource, new DirectoryValidator(path -> true));
+        super(folder, packType, packSource);
         this.folder = folder;
         this.packType = packType;
         this.packSource = packSource;
@@ -36,26 +30,23 @@ public class GlobalPackRepository extends FolderRepositorySource {
     public void loadPacks(@NotNull Consumer<Pack> consumer) {
         try {
             FileUtil.createDirectoriesSafe(this.folder);
-
-            FolderRepositorySource.discoverPacks(this.folder, new DirectoryValidator(path -> true), (path, resourcesSupplier) -> {
-
+            FolderRepositorySource.discoverPacks(this.folder, false, (path, resourcesSupplier) -> {
                 String name = path.getFileName().toString();
-                PackLocationInfo info = new PackLocationInfo(
-                        "knot/" + name,
-                        Component.literal(name),
-                        this.packSource,
-                        Optional.empty()
-                );
-
-                Pack pack = Pack.readMetaAndCreate(
-                        info,
-                        resourcesSupplier,
-                        this.packType,
-                        FORCED_CONFIG
-                );
-
-                if (pack != null) {
-                    consumer.accept(pack);
+                String id = "knot/" + name;
+                Pack.Info info = Pack.readPackInfo(id, resourcesSupplier);
+                if (info != null) {
+                    // Always enabled and always on top, so it can't be turned off or moved in the pack screen
+                    consumer.accept(Pack.create(
+                            id,
+                            Component.literal(name),
+                            true,
+                            resourcesSupplier,
+                            info,
+                            this.packType,
+                            Pack.Position.TOP,
+                            true,
+                            this.packSource
+                    ));
                 }
             });
         } catch (IOException e) {

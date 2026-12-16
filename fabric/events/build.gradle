@@ -1,6 +1,6 @@
 plugins {
     id 'knot-submodule'
-    id 'net.fabricmc.fabric-loom-remap'
+    id 'fabric-loom'
 }
 
 dependencies {

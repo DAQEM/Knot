@@ -1,0 +1,13 @@
+{
+  "items": [
+    "minecraft:potion"
+  ],
+  "model": "minecraft:glass_bottle",
+  "conditions": [
+    {
+      "type": "knot:nbt",
+      "path": "Potion",
+      "value": "minecraft:invisibility"
+    }
+  ]
+}

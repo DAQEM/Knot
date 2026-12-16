@@ -7,7 +7,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,7 +17,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
@@ -41,19 +39,14 @@ public interface EntityHooks {
      * @return A list of generated item stacks.
      */
     static List<ItemStack> generateLoot(ServerLevel level, Entity entity, Player player, ItemStack weapon) {
-        ResourceKey<LootTable> lootTableKey = entity.getType().getDefaultLootTable();
-        LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(lootTableKey);
+        ResourceLocation lootTableId = entity.getType().getDefaultLootTable();
+        LootTable lootTable = level.getServer().getLootData().getLootTable(lootTableId);
 
-        Holder<Enchantment> lootingEnchantment = level.registryAccess()
-                .lookupOrThrow(Registries.ENCHANTMENT)
-                .get(Enchantments.LOOTING)
-                .orElseThrow(() -> new IllegalStateException("Looting enchantment not found"));
-
-        int lootingLevel = EnchantmentHelper.getItemEnchantmentLevel(lootingEnchantment, weapon);
+        int lootingLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MOB_LOOTING, weapon);
         ItemStack simulatedWeapon = new ItemStack(Items.DIAMOND_SWORD);
 
         if (lootingLevel > 0) {
-            simulatedWeapon.enchant(lootingEnchantment, lootingLevel);
+            simulatedWeapon.enchant(Enchantments.MOB_LOOTING, lootingLevel);
         }
 
         // Emulate player holding the weapon
@@ -69,8 +62,8 @@ public interface EntityHooks {
         LootParams lootParams = new LootParams.Builder(level)
                 .withParameter(LootContextParams.ORIGIN, entity.position())
                 .withParameter(LootContextParams.DAMAGE_SOURCE, damageSource)
-                .withParameter(LootContextParams.ATTACKING_ENTITY, player)
-                .withParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, player)
+                .withParameter(LootContextParams.KILLER_ENTITY, player)
+                .withParameter(LootContextParams.DIRECT_KILLER_ENTITY, player)
                 .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, player)
                 .withParameter(LootContextParams.THIS_ENTITY, entity)
                 .create(LootContextParamSets.ENTITY);

@@ -3,11 +3,11 @@ package com.daqem.knot.events.mixin.common.item;
 import com.daqem.knot.events.common.item.ItemEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.RecipeCraftingHolder;
+import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,12 +22,13 @@ public abstract class ResultSlotMixin {
     @Final
     private Player player;
 
-    @Inject(method = "checkTakeAchievements", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/RecipeCraftingHolder;awardUsedRecipes(Lnet/minecraft/world/entity/player/Player;Ljava/util/List;)V"))
+    @Inject(method = "checkTakeAchievements", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/RecipeHolder;awardUsedRecipes(Lnet/minecraft/world/entity/player/Player;Ljava/util/List;)V"))
     public void knot$onRecipeCrafted(ItemStack carried, CallbackInfo ci) {
         if (this.player instanceof ServerPlayer serverPlayer) {
-            if (((Slot) (Object) this).container instanceof RecipeCraftingHolder recipeCraftingHolder) {
-                if (recipeCraftingHolder.getRecipeUsed() instanceof RecipeHolder<?> recipeHolder) {
-                    ItemEvent.CRAFT_ITEM.invoker().onCraftItem(serverPlayer, recipeHolder.value(), carried);
+            if (((Slot) (Object) this).container instanceof RecipeHolder recipeHolder) {
+                Recipe<?> recipe = recipeHolder.getRecipeUsed();
+                if (recipe != null) {
+                    ItemEvent.CRAFT_ITEM.invoker().onCraftItem(serverPlayer, recipe, carried);
                 }
             }
         }

@@ -74,7 +74,8 @@ public class ItemOverrideManager extends SimplePreparableReloadListener<List<Ite
             ResourceLocation location = entry.getKey();
             try (BufferedReader reader = entry.getValue().openAsReader()) {
                 JsonElement jsonElement = GsonHelper.parse(reader);
-                ItemOverride override = ItemOverride.CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow();
+                ItemOverride override = ItemOverride.CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow(false, error -> {
+                });
                 parsedOverrides.add(override);
             } catch (Exception e) {
                 errorHandler.accept(location, e);

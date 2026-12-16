@@ -1,3 +1,3 @@
-// 1.21.1	2026-12-15T19:55:12.441418761	Recipes
-1bee2c018a7582c58ef019e24abf933dea9090e5 data/knot_test/advancement/recipes/misc/test_components_recipe.json
-a40ee0c9334c39aff80385eb0a6197567f88e60e data/knot_test/recipe/test_components_recipe.json
+// 1.20.1	2026-12-16T18:39:18.322121903	Recipes
+ace7902221c741ef8168d2f9e7e95f2b412a92b1 data/knot_test/advancements/recipes/misc/test_nbt_recipe.json
+6ed456e872ef1aec5224d42a64de24d5145c8d75 data/knot_test/recipes/test_nbt_recipe.json

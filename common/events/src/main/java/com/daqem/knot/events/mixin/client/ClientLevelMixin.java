@@ -55,7 +55,7 @@ public abstract class ClientLevelMixin extends Level implements IClientLevel {
     }
 
     @Inject(method = "addEntity", at = @At("HEAD"), cancellable = true)
-    private void knot$onAddEntity(Entity entity, CallbackInfo ci) {
+    private void knot$onAddEntity(int entityId, Entity entity, CallbackInfo ci) {
         if (EntityEvent.ADD.invoker().onAddEntity(entity, (ClientLevel) (Object) this).cancelsEvent()) {
             ci.cancel();
         }

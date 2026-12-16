@@ -1,0 +1,238 @@
+package com.daqem.knot.forge.events;
+
+import com.daqem.knot.api.Constants;
+import com.daqem.knot.events.EventResult;
+import com.daqem.knot.events.common.block.BlockEvent;
+import com.daqem.knot.events.common.entity.player.AdvancementEvent;
+import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.daqem.knot.events.common.item.ItemEvent;
+import com.daqem.knot.events.common.loot.LootEvent;
+import com.daqem.knot.events.server.*;
+import com.daqem.knot.events.server.ServerLifecycleEvent;
+import com.mojang.brigadier.ParseResults;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.CommandEvent;
+import net.minecraftforge.event.LootTableLoadEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.*;
+import org.apache.commons.lang3.mutable.MutableObject;
+
+
+@Mod.EventBusSubscriber(modid = Constants.MOD_ID)
+public class ForgeEventHooks {
+
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        ServerLifecycleEvent.BEFORE_START.invoker().onServerBeforeStart(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        ServerLifecycleEvent.STARTING.invoker().onServerStarting(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        ServerLifecycleEvent.STARTED.invoker().onServerStarted(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        ServerLifecycleEvent.STOPPING.invoker().onServerStopping(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        ServerLifecycleEvent.STOPPED.invoker().onServerStopped(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerLevelLifecycleEvent.SERVER_LEVEL_LOAD.invoker().onServerLevelLoad(serverLevel);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerJoin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_JOIN.invoker().onPlayerJoin(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerQuit(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_QUIT.invoker().onPlayerQuit(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_RESPAWN.invoker().onPlayerRespawn(serverPlayer, event.isEndConquered());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer oldPlayer && event.getEntity() instanceof ServerPlayer newPlayer) {
+            PlayerEvent.PLAYER_CLONE.invoker().onPlayerClone(oldPlayer, newPlayer, event.isWasDeath());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerChunkEvent.LOAD.invoker().onChunkLoad(serverLevel, event.getChunk(), event.isNewChunk());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerChunkEvent.UNLOAD.invoker().onChunkUnload(serverLevel, event.getChunk());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerLevelLifecycleEvent.SERVER_LEVEL_UNLOAD.invoker().onServerLevelUnload(serverLevel);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerChat(net.minecraftforge.event.ServerChatEvent event) {
+        // Forge fires this event on a worker thread, while listeners expect to be on the server thread like on Fabric.
+        event.getPlayer().server.submit(() -> {
+            MutableObject<Component> mutable = new MutableObject<>(event.getMessage());
+            ServerChatEvent.DECORATE.invoker().onDecorateChat(event.getPlayer(), mutable);
+            event.setMessage(mutable.getValue());
+
+            EventResult result = ServerChatEvent.RECEIVED.invoker().onReceiveChat(event.getPlayer(), event.getMessage());
+            if (result.cancelsEvent()) {
+                event.setCanceled(true);
+            }
+        }).join();
+    }
+
+    @SubscribeEvent
+    public static void onLootTableLoad(LootTableLoadEvent event) {
+        LootEvent.MODIFY_LOOT_TABLE.invoker().onModifyLootTable(
+                event.getName(),
+                poolBuilder -> event.getTable().addPool(poolBuilder.build()),
+                true
+        );
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        ServerCommandEvent.REGISTER.invoker().onRegister(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection());
+    }
+
+    @SubscribeEvent
+    public static void onCommandPerform(CommandEvent event) {
+        MutableObject<ParseResults<CommandSourceStack>> resultsRef = new MutableObject<>(event.getParseResults());
+        MutableObject<Throwable> exceptionRef = new MutableObject<>(event.getException());
+
+        if (ServerCommandEvent.PERFORM.invoker().onPerform(resultsRef, exceptionRef).cancelsEvent()) {
+            event.setCanceled(true);
+        }
+
+        event.setParseResults(resultsRef.getValue());
+        event.setException(exceptionRef.getValue());
+    }
+
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (BlockEvent.LEFT_CLICK_BLOCK.invoker().onLeftClickBlock(event.getEntity(), event.getHand(), event.getPos(), event.getFace()).cancelsEvent()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onShieldBlock(ShieldBlockEvent event) {
+        if (event.getEntity() instanceof Player player && event.getBlockedDamage() > 0.0F) {
+            PlayerEvent.BLOCK_WITH_SHIELD.invoker().onBlockWithShield(player, event.getDamageSource(), event.getBlockedDamage());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemToss(ItemTossEvent event) {
+        EventResult eventResult = ItemEvent.DROP_ITEM.invoker().onDropItem(event.getPlayer(), event.getEntity());
+        if (eventResult.cancelsEvent()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAdvancementEarn(net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) {
+        AdvancementEvent.ADVANCEMENT.invoker().onAdvancement(event.getEntity(), event.getAdvancement());
+    }
+
+    @SubscribeEvent
+    public static void onBlockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer serverPlayer && event.getLevel() instanceof ServerLevel serverLevel) {
+            EventResult result = BlockEvent.BREAK_BLOCK.invoker().onBreakBlock(
+                    serverLevel,
+                    event.getPos(),
+                    event.getState(),
+                    serverPlayer
+            );
+            if (result.cancelsEvent()) {
+                event.setCanceled(true);
+            } else {
+                if (event.getState().getBlock() instanceof CropBlock) {
+                    EventResult result1 = BlockEvent.HARVEST_CROP.invoker().onHarvestCrop(
+                            serverLevel,
+                            event.getPos(),
+                            event.getState(),
+                            serverPlayer
+                    );
+                    if (result1.cancelsEvent()) {
+                        event.setCanceled(true);
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        EventResult result = BlockEvent.PLACE_BLOCK.invoker().onPlaceBlock(
+                (Level) event.getLevel(),
+                event.getPos(),
+                event.getState(),
+                event.getEntity()
+        );
+        if (result.cancelsEvent()) {
+            event.setCanceled(true);
+        } else {
+            if (event.getState().getBlock() instanceof CropBlock) {
+                EventResult result1 = BlockEvent.PLANT_CROP.invoker().onPlantCrop(
+                        (Level) event.getLevel(),
+                        event.getPos(),
+                        event.getState(),
+                        event.getEntity() instanceof Player player ? player : null
+                );
+                if (result1.cancelsEvent()) {
+                    event.setCanceled(true);
+                }
+            }
+        }
+    }
+}

@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 public record StackSizeCondition(int min, int max) implements ItemOverrideCondition {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("knot", "stack_size");
+    public static final ResourceLocation ID = new ResourceLocation("knot", "stack_size");
 
     public static final MapCodec<StackSizeCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.INT.optionalFieldOf("min", 1).forGetter(StackSizeCondition::min),

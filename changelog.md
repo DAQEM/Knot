@@ -4,6 +4,31 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [8.0.0-PR1] - 2026-12-16
+
+Backport of Knot 9.2.0-PR2 (Minecraft 1.21.1) to Minecraft 1.20.1 for Fabric and Forge. The modules, services, registries, networking and events are kept, except for the API differences below. See [docs/porting-1.20.1.md](docs/porting-1.20.1.md) for how to port a mod that uses Knot.
+
+### Changed
+- Backported Knot and `testmod` to Minecraft 1.20.1 (Java 17, Fabric API `0.92.13+1.20.1`, Fabric Loader `0.20.1`, Forge `47.4.29`, Parchment `2023.09.03`, ModMenu `7.2.2`, fabric-permissions-api `0.3.1`).
+- Forge replaces NeoForge. `knot-forge` takes the place of `knot-neoforge`, and the `com.daqem.knot.neoforge` packages are now `com.daqem.knot.forge`.
+- The build uses `fabric-loom` `1.10.5`, `net.neoforged.moddev.legacyforge` `2.0.150` and Gradle `8.14.9`. Loom 1.11 and newer require Java 21. JEI is pinned to `15.20.0.135`, because newer versions are built with a newer Loom.
+- `knot-forge` is published with SRG names and `knot-fabric` with intermediary names, both with `knot.refmap.json`. `knot-common` uses Mojang names.
+- `knot-forge` contains MixinExtras `0.5.5`, which Forge 1.20.1 does not have.
+- CI: `publish.yml` runs on `1.20.1`, `test.yml` on `1.20.1` and `1.20.1-snapshot`, and `publish-snapshot.yml` publishes `-PR` versions from `1.20.1-snapshot` to the DAQEM Maven snapshots.
+
+### API differences from 9.2.0-PR2
+- Knot has its own `StreamCodec`, `ByteBufCodecs` (`com.daqem.knot.api.codec`) and `CustomPacketPayload` (`com.daqem.knot.networking`), because Minecraft 1.20.1 has none. They work like those of 1.21.1, with `FriendlyByteBuf` instead of `RegistryFriendlyByteBuf`. `KnotStreamCodecs` has the codecs that are constants on Minecraft classes in 1.21.1.
+- The `knot:components` ingredient and the `knot:component` item override condition are replaced by `knot:nbt`.
+- `HUD_RENDER` passes a `float` instead of a `DeltaTracker`, and `TOOLTIP_GATHER_COMPONENTS` the `Player` instead of a `TooltipContext`.
+- `ADVANCEMENT` passes an `Advancement` instead of an `AdvancementHolder`, and `MODIFY_LOOT_TABLE` a `ResourceLocation` instead of a `ResourceKey`.
+- `RIGHT_CLICK_BLOCK` is fired before the block is used, because 1.20.1 has one method for using a block with and without an item.
+- `HURT_ITEM` is only fired for items that are damaged by a player.
+- Clients and servers on Forge can connect when one of them does not have a payload. `canSendToPlayer` and `canSendToServer` tell whether the other side has it.
+
+### Fixed
+- Cancelling `RIGHT_CLICK_BLOCK` works again. In 9.2.0-PR2 it returned a result of the wrong type.
+- `TabPopulator#addAfter` with several items keeps their order on Forge.
+
 ## [9.2.0-PR2] - 2026-12-15
 
 ### Fixed

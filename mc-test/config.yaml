@@ -1,15 +1,14 @@
 mod_id: knot
-mc_version: "1.21.1"
-loaders: [fabric, neoforge]
+mc_version: "1.20.1"
+# mc-test can only launch Fabric and NeoForge, so Forge is not covered by these scenarios
+loaders: [fabric]
 launcher:
   mode: gradle_dev
   fabric_project: ":testmod-fabric"
-  neoforge_project: ":testmod-neoforge"
   fabric_loader_version: "0.20.1"
-  neoforge_version: "21.1.268"
   loader_extra_mods:
     fabric:
-      - "net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1"
+      - "net.fabricmc.fabric-api:fabric-api:0.92.13+1.20.1"
       - "me.lucko:fabric-permissions-api:0.3.1"
 server_properties:
   pvp: "true"

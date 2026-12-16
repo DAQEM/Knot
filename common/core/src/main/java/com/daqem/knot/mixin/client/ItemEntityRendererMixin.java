@@ -17,14 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ItemEntityRendererMixin {
 
     @WrapOperation(
-            method = {
-                    "render(Lnet/minecraft/world/entity/item/ItemEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-                    "renderMultipleFromCount(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/Level;)V"
-            },
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;getModel(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;I)Lnet/minecraft/client/resources/model/BakedModel;"),
-            require = 2
+            method = "render(Lnet/minecraft/world/entity/item/ItemEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;getModel(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;I)Lnet/minecraft/client/resources/model/BakedModel;")
     )
-    private static BakedModel knot$provideDisplayContext(ItemRenderer instance, ItemStack stack, Level level, LivingEntity entity, int seed, Operation<BakedModel> original) {
+    private BakedModel knot$provideDisplayContext(ItemRenderer instance, ItemStack stack, Level level, LivingEntity entity, int seed, Operation<BakedModel> original) {
         return ItemOverrideManager.withDisplayContext(ItemDisplayContext.GROUND, () -> original.call(instance, stack, level, entity, seed));
     }
 }

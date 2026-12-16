@@ -39,7 +39,7 @@ public interface Registry<T> {
      * @return A {@link RegistryEntry} holding the registered object.
      */
     default <I extends T> RegistryEntry<I> register(String name, Function<ResourceKey<T>, I> factory) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(getModId(), name);
+        ResourceLocation id = new ResourceLocation(getModId(), name);
         ResourceKey<T> key = ResourceKey.create(getRegistryKey(), id);
         return register(name, () -> factory.apply(key));
     }

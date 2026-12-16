@@ -2,6 +2,7 @@ package com.daqem.knot.events.mixin.common.entity.player;
 
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.EntityEvent;
+import com.daqem.knot.events.common.entity.player.MovementTracker;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,6 +15,7 @@ import org.apache.commons.lang3.mutable.MutableFloat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Objects;
@@ -31,7 +33,7 @@ public abstract class PlayerMixin extends LivingEntity {
         MutableFloat speed = new MutableFloat(cir.getReturnValue());
         EventResult eventResult = PlayerEvent.GET_ATTACK_SPEED.invoker().onGetAttackSpeed(
                 player,
-                player.getWeaponItem(),
+                player.getMainHandItem(),
                 speed
         );
         if (eventResult.cancelsEvent()) {
@@ -46,6 +48,13 @@ public abstract class PlayerMixin extends LivingEntity {
         EventResult result = EntityEvent.INTERACT_WITH_ENTITY.invoker().onInteractWithEntity((Player) (Object) this, entity, hand);
         if (result.cancelsEvent()) {
             cir.setReturnValue(InteractionResult.FAIL);
+        }
+    }
+
+    @Inject(method = "checkMovementStatistics", at = @At("HEAD"))
+    private void knot$onCheckMovementStatistics(double movedX, double movedY, double movedZ, CallbackInfo ci) {
+        if (this instanceof MovementTracker tracker) {
+            tracker.knot$trackMovement(movedX, movedY, movedZ);
         }
     }
 }

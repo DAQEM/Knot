@@ -1,0 +1,108 @@
+plugins {
+    id 'multiloader-common'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+apply from: rootProject.file("gradle/scripts/publishing.gradle")
+apply from: rootProject.file("gradle/scripts/maven-publishing.gradle")
+
+configurations {
+    moduleJava { canBeResolved = true }
+    moduleResources { canBeResolved = true }
+    // Development runs only, so these never end up in the published metadata
+    localRuntime { canBeConsumed = false }
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+def mixinConfigs = ['api', 'core', 'events', 'registry', 'events-forge'].collect { "${mod_id}-${it}.mixins.json".toString() }
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    def at = project(':common-core').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    runs {
+        configureEach {
+            systemProperty('forge.enabledGameTestNamespaces', mod_id)
+            ideName = "Forge ${it.name.capitalize()}"
+        }
+        client {
+            client()
+            gameDirectory = this.mkdir(this.file("runs/client"))
+        }
+        server {
+            server()
+            gameDirectory = this.mkdir(this.file("runs/server"))
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// Forge runs on SRG names, so the refmap has to be generated here, where every submodule is compiled together
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    mixinConfigs.each { config it }
+}
+
+// Forge 1.20.1 reads mixin configs from the manifest, not from the mods.toml
+jar {
+    manifest.attributes('MixinConfigs': mixinConfigs.join(','))
+}
+
+dependencies {
+    annotationProcessor "org.spongepowered:mixin:${mixin_version}:processor"
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    // Fabric Loader ships MixinExtras, Forge 1.20.1 does not
+    jarJar "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
+    localRuntime "io.github.llamalad7:mixinextras-forge:${mixinextras_version}"
+
+    def submodules = [
+            ':common-api', ':common-core', ':common-networking', ':common-events', ':common-registry',
+            ':forge-networking', ':forge-events', ':forge-registry'
+    ]
+
+    submodules.each { proj ->
+        compileOnly(project(proj)) {
+            attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), proj.startsWith(':common') ? 'common' : 'forge') }
+        }
+        moduleJava project(path: proj, configuration: 'moduleJava')
+        moduleResources project(path: proj, configuration: 'moduleResources')
+    }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(configurations.moduleJava)
+    source(configurations.moduleJava)
+}
+
+processResources {
+    dependsOn(configurations.moduleResources)
+    from(configurations.moduleResources)
+}
+
+tasks.named('sourcesJar', Jar) {
+    dependsOn(configurations.moduleJava)
+    from(configurations.moduleJava)
+    dependsOn(configurations.moduleResources)
+    from(configurations.moduleResources)
+}
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations.named("$variant") { attributes { attribute(loaderAttribute, 'forge') } }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named("$variant") { attributes { attribute(loaderAttribute, 'forge') } }
+    }
+}

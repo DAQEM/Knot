@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "knot:nbt",
+      "base": {
+        "item": "minecraft:enchanted_book"
+      },
+      "fabric:type": "knot:nbt",
+      "nbt": {
+        "StoredEnchantments": [
+          {
+            "id": "minecraft:lure",
+            "lvl": 1
+          }
+        ]
+      }
+    },
+    {
+      "item": "minecraft:lapis_lazuli"
+    }
+  ],
+  "result": {
+    "item": "knot_test:test_item"
+  }
+}
