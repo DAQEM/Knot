@@ -14,6 +14,6 @@ A test mod for the Knot library.
 [[dependencies."knot_test"]]
 modId = "knot"
 mandatory = true
-versionRange = "[8.0.0,)"
+versionRange = "[2.0.0,)"
 ordering = "AFTER"
 side = "BOTH"

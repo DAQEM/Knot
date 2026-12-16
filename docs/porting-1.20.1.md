@@ -118,10 +118,10 @@ dependencies {
 
 Version ranges treat `-PR` builds differently:
 
-| | Accepts 8.0.0-PR1 and 8.0.0 | Goes wrong |
+| | Accepts 2.0.0-PR1 and 2.0.0 | Goes wrong |
 |---|---|---|
-| Forge | `[8.0.0,)` | `[8.0.0-PR1,)` rejects 8.0.0, because Maven sorts `-PR1` after the release |
-| Fabric | `>=8.0.0-PR1` | `>=8.0.0` rejects 8.0.0-PR1 |
+| Forge | `[2.0.0,)` | `[2.0.0-PR1,)` rejects 2.0.0, because Maven sorts `-PR1` after the release |
+| Fabric | `>=2.0.0-PR1` | `>=2.0.0` rejects 2.0.0-PR1 |
 
 ## Mixins
 
