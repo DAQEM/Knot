@@ -18,13 +18,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BucketItem.class)
 public abstract class BucketItemMixin {
 
+    // Must run before createFilledResult. That call can move the filled bucket into the inventory, which empties this
+    // stack, or free the hand slot, which vanilla overwrites with the filled bucket after this method returns.
     @Inject(
             method = "use",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/item/ItemUtils;createFilledResult(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;",
-                    ordinal = 0,
-                    shift = At.Shift.AFTER
+                    ordinal = 0
             )
     )
     private void knot$onFillBucket(Level level, Player player, InteractionHand interactionHand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir, @Local(ordinal = 1) ItemStack itemStack2, @Local(ordinal = 0) BlockPos blockPos, @Local BlockState blockState) {
