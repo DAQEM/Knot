@@ -12,9 +12,13 @@ public interface TestMobEffects {
 
     Registry<MobEffect> MOB_EFFECTS = Knot.REGISTRAR.createRegistry(BuiltInRegistries.MOB_EFFECT, Test.MOD_ID);
 
-    RegistryEntry<MobEffect> TEST_EFFECT = MOB_EFFECTS.register("test_effect",
-            () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x98D982) {}
-    );
+    RegistryEntry<MobEffect> TEST_EFFECT = MOB_EFFECTS.register("test_effect", TestEffect::new);
+
+    final class TestEffect extends MobEffect {
+        private TestEffect() {
+            super(MobEffectCategory.BENEFICIAL, 0x98D982);
+        }
+    }
 
     static void register() {
         MOB_EFFECTS.register();

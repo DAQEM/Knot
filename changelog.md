@@ -4,6 +4,10 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [8.0.0-PR2] - 2026-12-16
+
+- Fixed a Java 17 compilation error in the test mod when Minecraft constructor parameter names are unavailable.
+
 ## [8.0.0-PR1] - 2026-12-16
 
 Backport of Knot 9.2.0-PR2 (Minecraft 1.21.1) to Minecraft 1.20.1 for Fabric and Forge. The modules, services, registries, networking and events are kept, except for the API differences below. See [docs/porting-1.20.1.md](docs/porting-1.20.1.md) for how to port a mod that uses Knot.
