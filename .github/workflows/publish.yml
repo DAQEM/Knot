@@ -31,12 +31,12 @@ jobs:
               run: chmod +x gradlew
 
             - name: Build Jars
-              run: ./gradlew build
+              run: ./gradlew build --no-daemon
 
             - name: Retrieve Version
               id: gradle_version
               run: |
-                  echo "::set-output name=VERSION_NAME::$(./gradlew -q :common-core:printVersionName)"
+                  echo "VERSION_NAME=$(./gradlew -q :common-core:printVersionName --no-daemon)" >> "$GITHUB_OUTPUT"
 
             - name: Check if tag exists
               uses: mukunku/tag-exists-action@v1.5.0
@@ -49,21 +49,22 @@ jobs:
               run: exit 1
 
             - name: Publish to DAQEM Maven
-              run: ./gradlew publish
+              run: ./gradlew publish --no-daemon
 
             - name: Publish to Modrinth
-              run: ./gradlew publishModrinth
+              run: ./gradlew publishModrinth --no-daemon
 
             - name: Publish to CurseForge
-              run: ./gradlew publishCurseforge
+              run: ./gradlew publishCurseforge --no-daemon
 
             - name: Publish to GitHub Releases
               uses: ncipollo/release-action@v1
               with:
+                  commit: ${{ github.sha }}
                   artifacts: |
-                      fabric/build/libs/*-fabric.jar
-                      fabric/build/libs/*-fabric-sources.jar
-                      neoforge/build/libs/*-neoforge.jar
-                      neoforge/build/libs/*-neoforge-sources.jar
+                      fabric/core/build/libs/knot-fabric-core-${{ steps.gradle_version.outputs.VERSION_NAME }}.jar
+                      fabric/core/build/libs/knot-fabric-core-${{ steps.gradle_version.outputs.VERSION_NAME }}-sources.jar
+                      neoforge/core/build/libs/knot-neoforge-core-${{ steps.gradle_version.outputs.VERSION_NAME }}.jar
+                      neoforge/core/build/libs/knot-neoforge-core-${{ steps.gradle_version.outputs.VERSION_NAME }}-sources.jar
                   name: ${{ steps.gradle_version.outputs.VERSION_NAME }}
                   tag: ${{ steps.gradle_version.outputs.VERSION_NAME }}

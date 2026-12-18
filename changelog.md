@@ -4,16 +4,7 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [9.2.0-PR2] - 2026-12-15
-
-### Fixed
-- `SCREEN_BEFORE_OPEN`: a screen that a listener opens with `Minecraft#setScreen` is no longer initialized twice when the listener cancels the event. If the listener does not cancel, its screen now gets `removed()` before the requested screen opens.
-- `CLIENT_LEVEL_LOAD` and `CLIENT_LEVEL_UNLOAD` no longer fire twice on NeoForge.
-- `CLIENT_LEVEL_UNLOAD` now also fires on Fabric when a server sends the client back to the configuration phase, as it already did on NeoForge.
-- `ITEM_BREAK` on NeoForge now fires once for every item that a player breaks, including armor and direct `ItemStack#hurtAndBreak` calls. It no longer fires when a stack is only used up, such as when placing the last block.
-- `ITEM_BREAK` on Fabric no longer fires with a `null` player when a dispenser or mob breaks an item.
-
-## [9.2.0-PR1] - 2026-12-15
+## [9.2.0] - 2026-12-18
 
 Backport of Knot 23.2.12 (Minecraft 26.4) to Minecraft 1.21.1. The modules, services, registries, networking and events of 26.4 are kept, except for the API differences below.
 
@@ -22,7 +13,7 @@ Backport of Knot 23.2.12 (Minecraft 26.4) to Minecraft 1.21.1. The modules, serv
 - The build uses `net.fabricmc.fabric-loom-remap` `1.17.21`, ModDevGradle `2.0.150` and Gradle `9.9.4`. Loom 1.18 and newer require Java 25. JEI is pinned to `19.54.0.429`, the last version that does not need the separate `mezz_config` mod.
 - `knot-fabric` is published with intermediary names and `knot.refmap.json`. `knot-common` and `knot-neoforge` use Mojang names.
 - Replaced mixins on classes that do not exist in 1.21.1, such as `BlockTransformer` and `ServerExplosion`, with mixins on `AxeItem`, `HoeItem`, `ShovelItem` and `Explosion`.
-- CI: `publish.yml` runs on `1.21.1`, `test.yml` on `1.21.1-dev`, and the new `publish-snapshot.yml` publishes `-PR` versions from `1.21.1-snapshot` to the DAQEM Maven snapshots.
+- CI: `publish.yml` runs on `1.21.1`, `test.yml` on `1.21.1-dev`, and the new `publish-snapshot.yml` publishes snapshots from `1.21.1-snapshot` to the DAQEM Maven snapshots.
 
 ### API differences from 23.2.12
 - Minecraft's own 1.21.1 names apply: `ResourceLocation` instead of `Identifier` and `GuiGraphics` instead of `GuiGraphicsExtractor`.
@@ -34,8 +25,14 @@ Backport of Knot 23.2.12 (Minecraft 26.4) to Minecraft 1.21.1. The modules, serv
 - `TILL_SOIL` is only fired on the server.
 
 ### Fixed
+- `SCREEN_BEFORE_OPEN`: a screen that a listener opens with `Minecraft#setScreen` is no longer initialized twice when the listener cancels the event. If the listener does not cancel, its screen now gets `removed()` before the requested screen opens.
+- `CLIENT_LEVEL_LOAD` and `CLIENT_LEVEL_UNLOAD` no longer fire twice on NeoForge.
+- `CLIENT_LEVEL_UNLOAD` now also fires on Fabric when a server sends the client back to the configuration phase, as it already did on NeoForge.
+- `ITEM_BREAK` on NeoForge now fires once for every item that a player breaks, including armor and direct `ItemStack#hurtAndBreak` calls. It no longer fires when a stack is only used up, such as when placing the last block.
+- `ITEM_BREAK` on Fabric no longer fires with a `null` player when a dispenser or mob breaks an item.
 - `ENTITY_HURT_PLAYER`, `PLAYER_HURT_ENTITY` and `PLAYER_HURT_PLAYER` no longer round modified damage down to a whole number on Fabric.
 - `CHUNK_LOAD` no longer passes an inverted `isNewChunk` on Fabric.
+- Cancelling `RIGHT_CLICK_BLOCK` now returns `ItemInteractionResult.FAIL` from `useItemOn`.
 
 ## [23.2.12] - 2026-12-13
 
