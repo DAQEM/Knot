@@ -11,7 +11,6 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import org.jetbrains.annotations.Blocking;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,7 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BucketItem.class)
 public abstract class BucketItemMixin {
 
-    @Shadow @Final private Fluid content;
+    @Shadow @Final
+    private Fluid content;
 
     @Inject(
             method = "use",
@@ -32,9 +32,8 @@ public abstract class BucketItemMixin {
             ),
             cancellable = true
     )
-    private void knot$onEmptyBucket(Level level, Player player, InteractionHand usedHand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir, @Local(name = "itemStack") ItemStack itemStack, @Local(name = "blockPos3") BlockPos blockPos3) {
-        EventResult result = ItemEvent.EMPTY_BUCKET.invoker().onEmptyBucket(player, itemStack, level, blockPos3, this.content.defaultFluidState().createLegacyBlock());
-
+    private void knot$onEmptyBucket(Level level, Player player, InteractionHand interactionHand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir, @Local(ordinal = 0) ItemStack itemStack, @Local(ordinal = 2) BlockPos placePos) {
+        EventResult result = ItemEvent.EMPTY_BUCKET.invoker().onEmptyBucket(player, itemStack, level, placePos, this.content.defaultFluidState().createLegacyBlock());
         if (result.cancelsEvent()) {
             cir.setReturnValue(InteractionResultHolder.fail(itemStack));
         }

@@ -11,7 +11,7 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.daqem.knot.test.Test::init"
+      "com.daqem.knot.test.fabric.TestModFabric"
     ],
     "client": [
       "com.daqem.knot.test.client.TestClient::init"

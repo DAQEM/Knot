@@ -6,18 +6,21 @@
     "client.GuiGraphicsMixin"
   ],
   "mixins": [
-    "BucketItemMixin",
-    "ItemStackMixin",
-    "LivingEntityFabricMixin",
     "AxeItemMixin",
     "BlockBehaviourMixin",
     "BlockItemMixin",
+    "BucketItemMixin",
+    "ChunkStatusTasksMixin",
     "CommandsMixin",
     "HoeItemMixin",
+    "ItemStackMixin",
+    "LivingEntityFabricMixin",
     "PlayerAdvancementsMixin",
     "ServerPlayerGameModeMixin",
-    "MixinMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "ShovelItemMixin",
+    "compat.fallingtree.FallingTreeCommonsImplMixin",
+    "compat.rightclickharvest.RightClickHarvestPlatformImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1

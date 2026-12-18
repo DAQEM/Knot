@@ -20,7 +20,7 @@ public class NeoForgeBlockEntityRendererRegistry implements BlockEntityRendererR
     private static final Map<Supplier<? extends BlockEntityType<?>>, BlockEntityRendererProvider<?>> PENDING_BINDINGS = new ConcurrentHashMap<>();
 
     @Override
-    public <T extends BlockEntity> void bind(Supplier<BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
+    public <T extends BlockEntity> void bind(Supplier<? extends BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
         PENDING_BINDINGS.put(type, provider);
     }
 
@@ -31,6 +31,4 @@ public class NeoForgeBlockEntityRendererRegistry implements BlockEntityRendererR
                 event.registerBlockEntityRenderer((BlockEntityType) typeSupplier.get(), (BlockEntityRendererProvider) provider));
         PENDING_BINDINGS.clear();
     }
-
-
 }

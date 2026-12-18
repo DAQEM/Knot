@@ -1,60 +1,70 @@
 package com.daqem.knot.fabric.events.mixin;
 
+import com.daqem.knot.api.util.ToolHooksStorage;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Optional;
 
 @Mixin(AxeItem.class)
-public abstract class AxeItemMixin extends Item {
+public abstract class AxeItemMixin {
 
-    public AxeItemMixin(Properties properties) {
-        super(properties);
+    @Shadow
+    protected abstract Optional<BlockState> getStripped(BlockState unstrippedState);
+
+    @ModifyReturnValue(method = "getStripped", at = @At("RETURN"))
+    private Optional<BlockState> knot$applyCustomToolHooks(Optional<BlockState> original, BlockState state) {
+        Block target = ToolHooksStorage.ADDED_STRIPPABLES.get(state.getBlock());
+        if (target != null) {
+            return Optional.of(target.withPropertiesOf(state));
+        }
+        return original.filter(stripped -> !ToolHooksStorage.isStrippableRemoved(state.getBlock(), stripped.getBlock()));
     }
 
-    @Inject(
-            method = "evaluateNewBlockState",
+    @WrapOperation(
+            method = "useOn",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V",
-                    ordinal = 0
-            ),
-            cancellable = true
+                    target = "Lnet/minecraft/world/item/AxeItem;evaluateNewBlockState(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;"
+            )
     )
-    private void onEvaluateLogStrip(Level level, BlockPos blockPos, Player player, BlockState blockState, CallbackInfoReturnable<Optional<BlockState>> cir) {
-        if (player != null) {
-            ItemStack stack = player.getMainHandItem();
-            InteractionHand hand = InteractionHand.MAIN_HAND;
-
-            if (stack.getItem() != this) {
-                stack = player.getOffhandItem();
-                hand = InteractionHand.OFF_HAND;
-            }
-
+    private Optional<BlockState> knot$onStripLog(
+            AxeItem instance,
+            Level level,
+            BlockPos pos,
+            @Nullable Player player,
+            BlockState state,
+            Operation<Optional<BlockState>> original,
+            @Local(argsOnly = true) UseOnContext context
+    ) {
+        if (player != null && this.getStripped(state).isPresent()) {
             EventResult eventResult = PlayerEvent.STRIP_LOG.invoker().onStripLog(
                     player,
-                    hand,
-                    stack,
-                    blockPos,
-                    blockState,
+                    context.getHand(),
+                    context.getItemInHand(),
+                    pos,
+                    state,
                     level
             );
-
             if (eventResult.cancelsEvent()) {
-                cir.setReturnValue(Optional.empty());
+                return Optional.empty();
             }
         }
+        return original.call(instance, level, pos, player, state);
     }
 }

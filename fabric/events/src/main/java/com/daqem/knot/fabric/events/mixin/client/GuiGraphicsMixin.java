@@ -42,6 +42,6 @@ public abstract class GuiGraphicsMixin {
 
         // Call the original method (or the next mod in the Mixin chain)
         // with the potentially modified X and Y values.
-        return original.call(positioner, guiWidth, guiHeight, (int) targetX.getValue(), (int) targetY.getValue(), tooltipWidth, tooltipHeight);
+        return original.call(positioner, guiWidth, guiHeight, targetX.intValue(), targetY.intValue(), tooltipWidth, tooltipHeight);
     }
 }

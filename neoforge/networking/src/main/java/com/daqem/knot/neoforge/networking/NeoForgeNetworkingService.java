@@ -4,21 +4,24 @@ import com.daqem.knot.api.Constants;
 import com.daqem.knot.networking.ClientboundContext;
 import com.daqem.knot.networking.NetworkingService;
 import com.daqem.knot.networking.ServerboundContext;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = Constants.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public class NeoForgeNetworkingService implements NetworkingService {
@@ -32,22 +35,24 @@ public class NeoForgeNetworkingService implements NetworkingService {
     }
 
     @Override
-    public <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, BiConsumer<T, ServerboundContext> handler) {
+    public <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Supplier<BiConsumer<T, ServerboundContext>> handler) {
         PENDING_REGISTRATIONS.add(event ->
                 event.registrar(type.id().getNamespace()).playToServer(type, codec, (payload, context) ->
-                        context.enqueueWork(() -> handler.accept(payload, () -> (ServerPlayer) context.player()))));
+                        context.enqueueWork(() -> handler.get().accept(payload, () -> (ServerPlayer) context.player()))));
     }
 
     @Override
-    public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, BiConsumer<T, ClientboundContext> handler) {
+    public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Supplier<BiConsumer<T, ClientboundContext>> handler) {
         PENDING_REGISTRATIONS.add(event ->
                 event.registrar(type.id().getNamespace()).playToClient(type, codec, (payload, context) ->
-                        context.enqueueWork(() -> handler.accept(payload, () -> (LocalPlayer) context.player()))));
+                        context.enqueueWork(() -> ClientHandlerIsolator.handle(handler.get(), payload, context))));
     }
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        PacketDistributor.sendToServer(payload);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientHandlerIsolator.sendToServer(payload);
+        }
     }
 
     @Override
@@ -69,7 +74,24 @@ public class NeoForgeNetworkingService implements NetworkingService {
 
     @Override
     public boolean canSendToServer(CustomPacketPayload.Type<?> type) {
-        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-        return connection != null && connection.hasChannel(type.id());
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            return ClientHandlerIsolator.canSendToServer(type);
+        }
+        return false;
+    }
+
+    private static class ClientHandlerIsolator {
+        static <T extends CustomPacketPayload> void handle(BiConsumer<T, ClientboundContext> handler, T payload, IPayloadContext context) {
+            handler.accept(payload, () -> (net.minecraft.client.player.LocalPlayer) context.player());
+        }
+
+        static void sendToServer(CustomPacketPayload payload) {
+            PacketDistributor.sendToServer(payload);
+        }
+
+        static boolean canSendToServer(CustomPacketPayload.Type<?> type) {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            return connection != null && connection.hasChannel(type.id());
+        }
     }
 }

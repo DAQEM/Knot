@@ -4,9 +4,16 @@
   "package": "com.daqem.knot.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CommandSourceStackAccessor",
     "MixinItem"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "client.GuiGraphicsMixin",
+    "client.ItemEntityRendererMixin",
+    "client.ItemRendererMixin",
+    "client.ModelBakeryMixin"
+  ]
 }

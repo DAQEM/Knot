@@ -22,11 +22,16 @@ public class NeoForgeFuelRegistry implements FuelRegistry {
         }
     }
 
+    /**
+     * The keys are resolved here, as they may be blocks or suppliers whose item is not registered yet in {@link #register}.
+     */
     @SubscribeEvent
     public static void onFuelBurnTime(FurnaceFuelBurnTimeEvent event) {
-        Integer time = FUELS.get(event.getItemStack().getItem());
-        if (time != null) {
-            event.setBurnTime(time);
+        for (Map.Entry<ItemLike, Integer> entry : FUELS.entrySet()) {
+            if (event.getItemStack().is(entry.getKey().asItem())) {
+                event.setBurnTime(entry.getValue());
+                return;
+            }
         }
     }
 }

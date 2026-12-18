@@ -9,8 +9,6 @@
   "mixins": [
     "AbstractArrowMixin",
     "AbstractCookingRecipeMixin",
-    "AxeItemAccessor",
-    "IngredientMixin",
-    "ShovelItemAccessor"
+    "IngredientMixin"
   ]
 }

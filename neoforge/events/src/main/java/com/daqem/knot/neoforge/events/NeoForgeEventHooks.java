@@ -2,16 +2,14 @@ package com.daqem.knot.neoforge.events;
 
 import com.daqem.knot.api.Constants;
 import com.daqem.knot.api.Logger;
-import com.daqem.knot.events.EventPriority;
 import com.daqem.knot.events.EventResult;
-import com.daqem.knot.events.common.LevelLifecycleEvent;
 import com.daqem.knot.events.common.block.BlockEvent;
 import com.daqem.knot.events.common.entity.EntityEvent;
+import com.daqem.knot.events.common.entity.player.AdvancementEvent;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
 import com.daqem.knot.events.common.item.ItemEvent;
 import com.daqem.knot.events.common.loot.LootEvent;
-import com.daqem.knot.events.server.ServerChatEvent;
-import com.daqem.knot.events.server.ServerCommandEvent;
+import com.daqem.knot.events.server.*;
 import com.daqem.knot.events.server.ServerLifecycleEvent;
 import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
@@ -24,7 +22,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -36,9 +33,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.*;
@@ -79,14 +74,56 @@ public class NeoForgeEventHooks {
     @SubscribeEvent
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
-            LevelLifecycleEvent.SERVER_LEVEL_LOAD.invoker().onServerLevelLoad(serverLevel);
+            ServerLevelLifecycleEvent.SERVER_LEVEL_LOAD.invoker().onServerLevelLoad(serverLevel);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerJoin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_JOIN.invoker().onPlayerJoin(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerQuit(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_QUIT.invoker().onPlayerQuit(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            PlayerEvent.PLAYER_RESPAWN.invoker().onPlayerRespawn(serverPlayer, event.isEndConquered());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer oldPlayer && event.getEntity() instanceof ServerPlayer newPlayer) {
+            PlayerEvent.PLAYER_CLONE.invoker().onPlayerClone(oldPlayer, newPlayer, event.isWasDeath());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerChunkEvent.LOAD.invoker().onChunkLoad(serverLevel, event.getChunk(), event.isNewChunk());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            ServerChunkEvent.UNLOAD.invoker().onChunkUnload(serverLevel, event.getChunk());
         }
     }
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
-            LevelLifecycleEvent.SERVER_LEVEL_UNLOAD.invoker().onServerLevelUnload(serverLevel);
+            ServerLevelLifecycleEvent.SERVER_LEVEL_UNLOAD.invoker().onServerLevelUnload(serverLevel);
         }
     }
 
@@ -183,7 +220,7 @@ public class NeoForgeEventHooks {
 
     @SubscribeEvent
     public static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (event.getEntity() instanceof Player player && event.getBlockedDamage() > 0.0F) {
+        if (event.getEntity() instanceof Player player && event.getBlocked() && event.getBlockedDamage() > 0.0F) {
             PlayerEvent.BLOCK_WITH_SHIELD.invoker().onBlockWithShield(player, event.getDamageSource(), event.getBlockedDamage());
         }
     }
@@ -197,10 +234,8 @@ public class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
-    public static void onDestroyItem(PlayerDestroyItemEvent event) {
-        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            ItemEvent.ITEM_BREAK.invoker().onItemBreak(serverPlayer, event.getOriginal());
-        }
+    public static void onAdvancementEarn(net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) {
+        AdvancementEvent.ADVANCEMENT.invoker().onAdvancement(event.getEntity(), event.getAdvancement());
     }
 
     @SubscribeEvent

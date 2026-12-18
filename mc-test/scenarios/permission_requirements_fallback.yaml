@@ -1,0 +1,98 @@
+# Permission node requirements without a decision of a permission manager: the operator level counts.
+name: knot_permission_requirements_fallback
+topology:
+  server: true
+  clients: [bob]
+
+setup:
+  - server.audit_mixins: {}
+  - client.bob.audit_mixins: {}
+  - client.bob.connect: {}
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: regular_player_only_passes_level_all
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: everyone }
+      - assert:
+          expr: "everyone.success == true"
+          message: "Fallback level ALL must pass for regular players"
+      - server.run_command: { command: "knot_perm_everyone bob", as_player: "bob", save_as: everyone_other }
+      - assert:
+          expr: "everyone_other.success == false"
+          message: "Requirements on argument nodes must be enforced"
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: operator }
+      - server.run_command: { command: "knot_perm_full_node", as_player: "bob", save_as: full }
+      - server.run_command: { command: "knot_perm_full_node_default", as_player: "bob", save_as: full_default }
+      - assert:
+          expr: "operator.success == false && full.success == false && full_default.success == false"
+          message: "Fallback levels above ALL must be denied to regular players"
+
+  - name: operator_passes_until_deop
+    steps:
+      - server.run_command: { command: "op bob" }
+      - server.run_command: { command: "knot_perm_everyone", as_player: "bob", save_as: everyone }
+      - server.run_command: { command: "knot_perm_everyone bob", as_player: "bob", save_as: everyone_other }
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: operator }
+      - server.run_command: { command: "knot_perm_full_node", as_player: "bob", save_as: full }
+      - server.run_command: { command: "knot_perm_full_node_default", as_player: "bob", save_as: full_default }
+      - server.run_command: { command: "deop bob" }
+      - assert:
+          expr: "everyone.success && everyone_other.success && operator.success && full.success && full_default.success"
+          message: "Operators must pass every requirement"
+      - server.run_command: { command: "knot_perm_operator", as_player: "bob", save_as: revoked }
+      - assert:
+          expr: "revoked.success == false"
+          message: "Losing operator status must revoke the fallback"
+
+  - name: console_passes
+    steps:
+      - server.run_command: { command: "knot_perm_everyone", save_as: everyone }
+      - server.run_command: { command: "knot_perm_everyone bob", save_as: everyone_other }
+      - server.run_command: { command: "knot_perm_operator", save_as: operator }
+      - server.run_command: { command: "knot_perm_full_node", save_as: full }
+      - assert:
+          expr: "everyone.success && everyone_other.success && operator.success && full.success"
+          message: "The console has no player and must be checked against its own level"
+
+  - name: command_block_uses_gamemaster_level
+    steps:
+      - server.run_command: { command: "knot_perm runs", save_as: before }
+      - server.run_command: { command: "setblock 0 100 0 minecraft:command_block{Command:\"knot_perm_operator\",auto:1b}" }
+      - server.run_command: { command: "setblock 2 100 0 minecraft:command_block{Command:\"knot_perm_full_node\",auto:1b}" }
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_perm runs", save_as: after }
+      - server.run_command: { command: "fill 0 100 0 2 100 0 minecraft:air" }
+      - assert:
+          expr: "after.result == before.result + 1"
+          message: "Command blocks must pass GAMEMASTERS and fail ADMINS"
+
+  - name: dynamic_check_keeps_its_own_fallback
+    steps:
+      - server.run_command: { command: "deop bob" }
+      - server.run_command: { command: "knot_test check_perm bob command.everyone", save_as: denied }
+      - assert:
+          expr: "denied.success == true && denied.result == 0"
+          message: "hasPermission must use its own fallback level, also for a node that is required with level ALL"
+      - server.run_command: { command: "op bob" }
+      - server.run_command: { command: "knot_test check_perm bob command.full_node", save_as: allowed }
+      - server.run_command: { command: "deop bob" }
+      - assert:
+          expr: "allowed.result == 1"
+
+  - name: click_events_run_commands
+    steps:
+      - server.run_command: { command: "op bob" }
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_perm runs", save_as: before }
+      - server.run_command: { command: "knot_test client_probe bob click_everyone click_command:knot_perm_everyone" }
+      - server.run_command: { command: "knot_test client_probe bob click_operator click_command:knot_perm_operator" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_perm runs", save_as: after }
+          expr: "after.result == before.result + 2"
+      - server.run_command: { command: "deop bob" }

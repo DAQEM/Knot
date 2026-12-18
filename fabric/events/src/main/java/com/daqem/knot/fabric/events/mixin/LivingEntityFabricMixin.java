@@ -3,6 +3,7 @@ package com.daqem.knot.fabric.events.mixin;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.EntityEvent;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityFabricMixin {
@@ -32,8 +32,8 @@ public abstract class LivingEntityFabricMixin {
             order = 900,
             cancellable = true
     )
-    private void onHurtServer(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        this.knot$damage = new MutableFloat(amount);
+    private void knot$onHurt(DamageSource source, float f, CallbackInfoReturnable<Boolean> cir) {
+        this.knot$damage = new MutableFloat(f);
         final LivingEntity self = (LivingEntity) (Object) this;
         if (self instanceof ServerPlayer serverPlayer) {
             EventResult eventResult = PlayerEvent.ENTITY_HURT_PLAYER.invoker().onEntityHurtPlayer(serverPlayer, source, this.knot$damage);
@@ -62,12 +62,11 @@ public abstract class LivingEntityFabricMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/LivingEntity;hurtCurrentlyUsedShield(F)V"
-            ),
-            locals = LocalCapture.CAPTURE_FAILHARD
+            )
     )
-    private void knot$onBlock(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir, float blockedAmount, boolean bl, float g) {
-        if ((LivingEntity) (Object) this instanceof Player player && blockedAmount > 0.0F) {
-            PlayerEvent.BLOCK_WITH_SHIELD.invoker().onBlockWithShield(player, source, amount);
+    private void knot$onBlock(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) float blockedAmount) {
+        if ((LivingEntity) (Object) this instanceof Player player) {
+            PlayerEvent.BLOCK_WITH_SHIELD.invoker().onBlockWithShield(player, source, blockedAmount);
         }
     }
 
@@ -81,10 +80,10 @@ public abstract class LivingEntityFabricMixin {
             order = 1100,
             argsOnly = true
     )
-    private float modifyDamage(float amount) {
+    private float modifyDamage(float damage) {
         if (this.knot$damage != null) {
-            return this.knot$damage.getValue();
+            return this.knot$damage.floatValue();
         }
-        return amount;
+        return damage;
     }
 }

@@ -24,7 +24,7 @@ public abstract class AbstractCookingRecipeMixin implements Recipe<SingleRecipeI
 
     @Override
     public ItemStack knot$getResult() {
-        return this.result;
+        return this.result.copy();
     }
 
     @Override

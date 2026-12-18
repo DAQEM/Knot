@@ -13,4 +13,9 @@ public class FabricParticleProviderRegistry implements ParticleProviderRegistry 
     public <T extends ParticleOptions> void register(ParticleType<@NotNull T> type, ParticleProvider<@NotNull T> provider) {
         ParticleFactoryRegistry.getInstance().register(type, provider);
     }
+
+    @Override
+    public <T extends ParticleOptions> void register(ParticleType<@NotNull T> type, SpriteParticleProvider<@NotNull T> provider) {
+        ParticleFactoryRegistry.getInstance().register(type, provider::create);
+    }
 }

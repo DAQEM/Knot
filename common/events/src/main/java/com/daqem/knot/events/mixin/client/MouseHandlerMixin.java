@@ -4,6 +4,7 @@ import com.daqem.knot.events.client.ClientRawInputEvent;
 import com.daqem.knot.events.client.ClientScreenInputEvent;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,10 +15,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * The game calls the screen from within a lambda, so most of these hooks wrap the call that runs the lambda instead.
+ */
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
 
     @Shadow @Final private Minecraft minecraft;
+
+    @Shadow private int activeButton;
 
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     private void knot$onRawMouseClicked(long window, int button, int action, int modifiers, CallbackInfo ci) {
@@ -44,11 +50,45 @@ public abstract class MouseHandlerMixin {
         }
     }
 
+    @WrapOperation(method = "onPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;wrapScreenError(Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;)V", ordinal = 0))
+    private void knot$onScreenMouseClicked(Runnable action, String errorDescription, String screenName, Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int button, @Local(ordinal = 0) double mouseX, @Local(ordinal = 1) double mouseY, @Local boolean[] handled) {
+        Screen screen = this.minecraft.screen;
+        if (ClientScreenInputEvent.MOUSE_CLICKED_PRE.invoker().onMouseClicked(minecraft, screen, mouseX, mouseY, button).cancelsEvent()) {
+            handled[0] = true;
+            return;
+        }
+        original.call(action, errorDescription, screenName);
+        ClientScreenInputEvent.MOUSE_CLICKED_POST.invoker().onMouseClicked(minecraft, screen, mouseX, mouseY, button);
+    }
+
+    @WrapOperation(method = "onPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;wrapScreenError(Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;)V", ordinal = 1))
+    private void knot$onScreenMouseReleased(Runnable action, String errorDescription, String screenName, Operation<Void> original, @Local(argsOnly = true, ordinal = 0) int button, @Local(ordinal = 0) double mouseX, @Local(ordinal = 1) double mouseY, @Local boolean[] handled) {
+        Screen screen = this.minecraft.screen;
+        if (ClientScreenInputEvent.MOUSE_RELEASED_PRE.invoker().onMouseReleased(minecraft, screen, mouseX, mouseY, button).cancelsEvent()) {
+            handled[0] = true;
+            return;
+        }
+        original.call(action, errorDescription, screenName);
+        ClientScreenInputEvent.MOUSE_RELEASED_POST.invoker().onMouseReleased(minecraft, screen, mouseX, mouseY, button);
+    }
+
     @WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
     private boolean knot$onScreenMouseScrolled(Screen screen, double mouseX, double mouseY, double scrollX, double scrollY, Operation<Boolean> original) {
         if (ClientScreenInputEvent.MOUSE_SCROLLED_PRE.invoker().onMouseScrolled(minecraft, screen, mouseX, mouseY, scrollX, scrollY).cancelsEvent()) return true;
         boolean result = original.call(screen, mouseX, mouseY, scrollX, scrollY);
         ClientScreenInputEvent.MOUSE_SCROLLED_POST.invoker().onMouseScrolled(minecraft, screen, mouseX, mouseY, scrollX, scrollY);
         return result;
+    }
+
+    /**
+     * The first wrapped call in this method reports the mouse movement, the second one the dragging.
+     */
+    @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;wrapScreenError(Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;)V", ordinal = 1))
+    private void knot$onScreenMouseDragged(Runnable action, String errorDescription, String screenName, Operation<Void> original, @Local(ordinal = 2) double mouseX, @Local(ordinal = 3) double mouseY, @Local(ordinal = 4) double dragX, @Local(ordinal = 5) double dragY) {
+        Screen screen = this.minecraft.screen;
+        int button = this.activeButton;
+        if (ClientScreenInputEvent.MOUSE_DRAGGED_PRE.invoker().onMouseDragged(minecraft, screen, mouseX, mouseY, button, dragX, dragY).cancelsEvent()) return;
+        original.call(action, errorDescription, screenName);
+        ClientScreenInputEvent.MOUSE_DRAGGED_POST.invoker().onMouseDragged(minecraft, screen, mouseX, mouseY, button, dragX, dragY);
     }
 }

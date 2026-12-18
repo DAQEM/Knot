@@ -1,0 +1,203 @@
+name: knot_core_services_and_registries
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-10, 3, -10], to: [10, 3, 10], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-10, 4, -10], to: [10, 10, 10] }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: platform_info_on_server_and_client
+    steps:
+      - server.hello: { save_as: srv }
+      - client.alice.hello: { save_as: cli }
+      - assert:
+          expr: "srv.mods contains 'knot' && cli.mods contains 'knot'"
+          message: "Knot must be loaded on both server and client"
+      - server.run_command: { command: "knot_test platform", save_as: srv_plat }
+      - assert:
+          expr: "srv_plat.success == true && srv_plat.result == 1 && srv_plat.output[0] contains 'env=DEDICATED_SERVER' && srv_plat.output[0] contains 'mc=1.21.1' && srv_plat.output[0] contains 'knot_loaded=true' && srv_plat.output[0] contains 'folders_ok=true'"
+          message: "Server Platform.INFO must report DEDICATED_SERVER, MC 1.21.1, knot loaded, and valid folders"
+      - server.run_command: { command: "knot_test client_probe alice plat1 platform", save_as: probe_send }
+      - assert:
+          expr: "probe_send.success == true && probe_send.result == 1"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result plat1", save_as: cli_plat }
+          expr: "cli_plat.result >= 1"
+      - assert:
+          expr: "cli_plat.output[0] contains 'env=PHYSICAL_CLIENT' && cli_plat.output[0] contains 'mc=1.21.1' && cli_plat.output[0] contains 'knot_loaded=true'"
+          message: "Client Platform.INFO must report PHYSICAL_CLIENT, MC 1.21.1, and knot loaded"
+
+  - name: custom_registries_blocks_items_entities_and_creative_tabs
+    steps:
+      - server.player.clear_inventory: { name: "alice" }
+      - server.world.set_block: { pos: [3, 4, 3], block: "knot_test:test_block" }
+      - server.world.set_block: { pos: [4, 4, 3], block: "knot_test:box_of_secrets" }
+      - server.world.get_block: { pos: [3, 4, 3], save_as: blk1 }
+      - server.world.get_block: { pos: [4, 4, 3], save_as: blk2 }
+      - assert:
+          expr: "blk1.block == 'knot_test:test_block' && blk2.block == 'knot_test:box_of_secrets'"
+          message: "Custom blocks registered via Knot.REGISTRAR must be placeable and queryable"
+      - server.world.spawn_entity: { entity: "knot_test:test_entity", pos: [3.5, 4.0, 5.5], save_as: spawned }
+      - server.wait_ticks: { ticks: 5 }
+      - server.world.query_entities: { center: [3.5, 4.0, 5.5], radius: 3.0, entity_type: "knot_test:test_entity", save_as: found }
+      - assert:
+          expr: "len(found.entities) >= 1"
+          message: "Custom entity with Knot.ENTITY_ATTRIBUTES_REGISTRY attributes must spawn and persist"
+      - server.player.give: { name: "alice", item: "knot_test:test_item", count: 3 }
+      - server.player.give: { name: "alice", item: "knot_test:test_food", count: 2 }
+      - server.player.give: { name: "alice", item: "knot_test:test_horn", count: 1 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.player.query: { save_as: cli_inv }
+          expr: "len(cli_inv.inventory) >= 3"
+      - server.player.query: { name: "alice", save_as: srv_inv }
+      - assert:
+          expr: "len(srv_inv.inventory) >= 3"
+          message: "Custom Knot items must sync to both server and client inventories"
+      - server.run_command: { command: "knot_test check_creative_tabs", save_as: tabs }
+      - assert:
+          expr: "tabs.success == true && tabs.result == 1 && tabs.output[0] contains 'custom_has_item=true' && tabs.output[0] contains 'order_ok=true'"
+          message: "Custom creative tab and vanilla NATURAL_BLOCKS add/addBefore/addAfter modifications must apply identically"
+      - server.world.set_block: { pos: [3, 4, 3], block: "minecraft:air" }
+      - server.world.set_block: { pos: [4, 4, 3], block: "minecraft:air" }
+
+  - name: fuel_registry_cooking_fuel_component
+    steps:
+      - server.run_command: { command: "knot_test test_fuel", save_as: fuel }
+      - assert:
+          expr: "fuel.success == true && fuel.result == 400 && fuel.output[0] contains 'has_fuel=true'"
+          message: "Knot.FUEL_REGISTRY.register must attach DataComponents.COOKING_FUEL with 400 burn ticks on both loaders"
+
+  - name: knot_components_custom_recipe_ingredient
+    steps:
+      - server.run_command: { command: "knot_test test_components_recipe", save_as: rec }
+      - assert:
+          expr: "rec.success == true && rec.result == 1 && rec.output[0] contains 'matched=true' && rec.output[0] contains 'wrong_rejected=true' && rec.output[0] contains 'plain_rejected=true'"
+          message: "knot:components ingredient must match exact stored_enchantments and reject mismatched or plain books"
+
+  - name: menu_registry_extra_data_and_simple_menu
+    steps:
+      - client.alice.screen.close: {}
+      - server.run_command: { command: "knot_test open_box alice 7 4 -3", save_as: open_box }
+      - assert:
+          expr: "open_box.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: box_scr }
+          expr: "box_scr.open == true && box_scr.title == 'Box of Secrets'"
+      - server.run_command: { command: "knot_test client_probe alice box1 box_pos", save_as: probe_box }
+      - assert:
+          expr: "probe_box.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result box1", save_as: box_pos_res }
+          expr: "box_pos_res.result >= 1"
+      - assert:
+          expr: "box_pos_res.output[0] contains 'box_pos=7,4,-3'"
+          message: "Knot.MENU_REGISTRY.open must transmit extra FriendlyByteBuf BlockPos data intact to the client screen"
+      - client.alice.screen.close: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: box_closed }
+          expr: "box_closed.open == false"
+      - server.run_command: { command: "knot_test open_simple_menu alice", save_as: open_simple }
+      - assert:
+          expr: "open_simple.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: simple_scr }
+          expr: "simple_scr.open == true && simple_scr.title == 'Simple Knot Menu'"
+      - client.alice.screen.close: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: simple_closed }
+          expr: "simple_closed.open == false"
+
+  - name: fake_player_and_item_transfer_services
+    steps:
+      - server.run_command: { command: "knot_test test_fake_player", save_as: fp }
+      - assert:
+          expr: "fp.success == true && fp.result == 1 && fp.output[0] contains 'non_null=true' && fp.output[0] contains 'name_ok=true' && fp.output[0] contains 'uuid_ok=true'"
+          message: "Knot.FAKE_PLAYER.getFakePlayer must return a valid ServerPlayer with expected profile"
+      - server.world.set_block: { pos: [-3, 4, 2], block: "minecraft:chest" }
+      - server.run_command: { command: "knot_test test_item_transfer -3 4 2", save_as: xfer }
+      - assert:
+          expr: "xfer.success == true && xfer.result == 1 && xfer.output[0] contains 'inserted=true' && xfer.output[0] contains 'overflow_count=5'"
+          message: "Knot.ITEM_TRANSFER.insertItem must insert into containers and return overflow remainder when full"
+      - server.container.query: { pos: [-3, 4, 2], save_as: chest }
+      - assert:
+          expr: "len(chest.slots) >= 27"
+          message: "Chest must contain inserted items"
+      - server.world.set_block: { pos: [-3, 4, 2], block: "minecraft:air" }
+
+  - name: entity_hooks_and_loot_table_modification
+    steps:
+      - server.run_command: { command: "knot_test test_entity_hooks alice", save_as: eh }
+      - assert:
+          expr: "eh.success == true && eh.result == 1 && eh.output[0] contains 'excludes_volatile=true' && eh.output[0] contains 'deser_ok=true' && eh.output[0] contains 'hand_restored=true' && eh.output[0] contains 'loot_modified=true'"
+          message: "EntityHooks serialize/deserialize/generateLoot and LootEvent.MODIFY_LOOT_TABLE must work identically on both loaders"
+
+  - name: level_scheduler_and_permissions_service
+    steps:
+      - server.run_command: { command: "knot_test test_scheduler", save_as: sched_start }
+      - assert:
+          expr: "sched_start.success == true && sched_start.output[0] contains 'ran=false'"
+          message: "Scheduled task must not run synchronously before delay ticks elapse"
+      - server.wait_ticks: { ticks: 8 }
+      - server.run_command: { command: "knot_test scheduler_status", save_as: sched_end }
+      - assert:
+          expr: "sched_end.success == true && sched_end.result == 1 && sched_end.output[0] contains 'ran=true'"
+          message: "ILevel.knot$schedule task must execute after delayTicks"
+      - server.run_command: { command: "op alice" }
+      - server.run_command: { command: "knot_test check_perm alice admin.test", save_as: perm_op }
+      - assert:
+          expr: "perm_op.success == true && perm_op.result == 1"
+          message: "Opped player must pass Knot.PERMISSIONS check"
+      - server.run_command: { command: "deop alice" }
+      - server.run_command: { command: "knot_test check_perm alice admin.test", save_as: perm_deop }
+      - assert:
+          expr: "perm_deop.success == true && perm_deop.result == 0"
+          message: "Deopped player must fail default level-2 Knot.PERMISSIONS check"
+      - server.run_command: { command: "op alice" }
+
+  - name: global_packs_directories_created
+    steps:
+      - fs.assert_exists: { path: "config/knot/global_packs/data", scope: server, exists: true }
+      - fs.assert_exists: { path: "config/knot/global_packs/resources", scope: server, exists: true }
+
+  - name: event_bus_priority_unregister_and_short_circuit
+    steps:
+      - server.run_command: { command: "knot_test test_event_bus", save_as: bus }
+      - assert:
+          expr: "bus.success == true && bus.result == 1 && bus.output[0] contains 'order_ok=true' && bus.output[0] contains 'unregister_ok=true' && bus.output[0] contains 'cancel_ok=true'"
+          message: "Knot Event<T> must dispatch HIGHEST->LOWEST, support unregister, and short-circuit on INTERRUPT_FALSE"

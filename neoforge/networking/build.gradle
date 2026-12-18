@@ -1,12 +1,30 @@
-architectury {
-    platformSetupLoomIde()
-    neoForge()
+plugins {
+    id 'knot-submodule'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neoforge_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
 }
 
 dependencies {
-    neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
+    [':common-api', ':common-core', ':common-networking'].each {
+        compileOnly(project(it)) {
+            attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common') }
+        }
+    }
+}
 
-    implementation project(path: ":common-api", configuration: "namedElements")
-    implementation project(path: ":common-core", configuration: "namedElements")
-    implementation project(path: ":common-networking", configuration: "namedElements")
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations.named("$variant") { attributes { attribute(loaderAttribute, 'neoforge') } }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
+        configurations.named("$variant") { attributes { attribute(loaderAttribute, 'neoforge') } }
+    }
 }
