@@ -19,5 +19,5 @@ public interface BlockEntityRendererRegistry {
      * @param provider The provider factory for the renderer (e.g., ChestRenderer::new).
      * @param <T>      The class of the Block Entity.
      */
-    <T extends BlockEntity> void bind(Supplier<BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider);
+    <T extends BlockEntity> void bind(Supplier<? extends BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider);
 }

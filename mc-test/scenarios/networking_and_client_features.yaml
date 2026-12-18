@@ -1,0 +1,208 @@
+name: knot_networking_and_client_features
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-10, 3, -10], to: [10, 3, 10], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-10, 4, -10], to: [10, 10, 10] }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: networking_s2c_c2s_roundtrip_and_capabilities
+    steps:
+      - server.run_command: { command: "knot_test client_probe alice net1 ping:knot-26.3-parity", save_as: send_res }
+      - assert:
+          expr: "send_res.success == true && send_res.result == 1 && send_res.output[0] contains 'can_send=true'"
+          message: "Knot.NETWORKING.canSendToPlayer must be true for registered payload"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result net1", save_as: pong }
+          expr: "pong.result >= 1"
+      - assert:
+          expr: "pong.output[0] contains 'echo=knot-26.3-parity' && pong.output[0] contains 'can_send_to_server=true'"
+          message: "S2C->C2S roundtrip must preserve payload and confirm canSendToServer"
+
+  - name: item_override_manager_all_seven_conditions
+    steps:
+      - server.run_command: { command: "knot_test client_probe alice ovr1 item_overrides", save_as: ovr_send }
+      - assert:
+          expr: "ovr_send.success == true"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result ovr1", save_as: ovr_res }
+          expr: "ovr_res.result >= 1"
+      - assert:
+          expr: "ovr_res.output[0] contains 'passed=11/11'"
+          message: "All 10 ItemOverrideManager fixtures (all 7 condition types) plus negative check must pass on both loaders"
+
+  - name: client_lifecycle_ticks_hud_recipe_and_asset_reload
+    steps:
+      - server.run_command: { command: "knot_test client_probe alice plat_cli platform", save_as: p_send }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result plat_cli", save_as: p_res }
+          expr: "p_res.result >= 1"
+      - assert:
+          expr: "!(p_res.output[0] contains 'asset_reloads=0') && p_res.output[0] contains 'asset_overrides=10'"
+          message: "Knot.RELOAD_REGISTRY.registerAssets must run on client startup and see all 10 override JSONs"
+      - server.run_command: { command: "knot_test client_probe alice cev1 events", save_as: ev_send }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result cev1", save_as: ev_res }
+          expr: "ev_res.result >= 1"
+      - assert:
+          expr: "!(ev_res.output[0] contains 'lifecycle=0') && !(ev_res.output[0] contains 'level_load=0') && !(ev_res.output[0] contains 'player_join=0') && !(ev_res.output[0] contains 'tick_pre=0') && !(ev_res.output[0] contains 'tick_post=0') && !(ev_res.output[0] contains 'level_tick_pre=0') && !(ev_res.output[0] contains 'player_tick_pre=0') && !(ev_res.output[0] contains 'hud=0') && !(ev_res.output[0] contains 'recipe_update=0')"
+          message: "Client lifecycle, level load, player join, tick, HUD render, and recipe update events must all fire"
+
+  - name: client_screen_and_input_events_with_cancel
+    steps:
+      - client.alice.screen.close: {}
+      - server.run_command: { command: "knot_test client_probe alice rui1 reset_ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result rui1", save_as: rui_res }
+          expr: "rui_res.result >= 1"
+      # Open container screen and exercise screen + raw input events
+      - server.run_command: { command: "knot_test open_box alice 1 4 1" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: scr_open }
+          expr: "scr_open.open == true"
+      - client.alice.wait_ticks: { ticks: 4 }
+      - client.alice.input.mouse_button: { button: "left", action: "click", x: 100, y: 100 }
+      - client.alice.input.scroll: { delta_y: 1.0, x: 100, y: 100 }
+      - client.alice.input.key: { key: "key.keyboard.escape", action: "tap" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: scr_closed }
+          expr: "scr_closed.open == false"
+      - server.run_command: { command: "knot_test client_probe alice ui1 ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result ui1", save_as: ui_res }
+          expr: "ui_res.result >= 1"
+      - assert:
+          expr: "!(ui_res.output[0] contains 'before_open=0') && !(ui_res.output[0] contains 'before_init=0') && !(ui_res.output[0] contains 'after_init=0') && !(ui_res.output[0] contains 'before_render=0') && !(ui_res.output[0] contains 'after_render=0') && !(ui_res.output[0] contains 'container_fg=0')"
+          message: "All ClientScreenEvent hooks (before/after open, init, render, container foreground) must fire"
+      - assert:
+          expr: "!(ui_res.output[0] contains 'raw_key=0') && !(ui_res.output[0] contains 'raw_mouse_pre=0') && !(ui_res.output[0] contains 'raw_mouse_post=0') && !(ui_res.output[0] contains 'raw_scroll=0') && !(ui_res.output[0] contains 'screen_key_pre=0') && !(ui_res.output[0] contains 'screen_mouse_pre=0') && !(ui_res.output[0] contains 'screen_scroll_pre=0')"
+          message: "Raw and screen keyboard/mouse/scroll input events must all fire"
+      # Test ClientScreenEvent.BEFORE_OPEN cancellation
+      - server.run_command: { command: "knot_test client_probe alice cscr1 set_cancel_screen:true" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result cscr1", save_as: cscr_on }
+          expr: "cscr_on.result >= 1"
+      - server.run_command: { command: "knot_test open_simple_menu alice" }
+      - client.alice.wait_ticks: { ticks: 8 }
+      - client.alice.screen.inspect: { save_as: blocked_scr }
+      - assert:
+          expr: "blocked_scr.open == false"
+          message: "ClientScreenEvent.BEFORE_OPEN returning INTERRUPT_FALSE must prevent screen from opening"
+      - server.run_command: { command: "knot_test client_probe alice cscr2 set_cancel_screen:false" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result cscr2", save_as: cscr_off }
+          expr: "cscr_off.result >= 1"
+
+  - name: chat_events_server_and_client_with_cancel
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "knot_test client_probe alice rchat1 reset_ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result rchat1", save_as: rchat_res }
+          expr: "rchat_res.result >= 1"
+      - client.alice.chat.send: { message: "hello knot chat" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count chat_received", save_as: srv_chat }
+          expr: "srv_chat.result >= 1"
+      - server.run_command: { command: "knot_test event_count chat_decorate", save_as: srv_dec }
+      - assert:
+          expr: "srv_dec.result >= 1"
+          message: "ServerChatEvent.DECORATE must fire on player chat"
+      - server.run_command: { command: "tellraw alice {\"text\":\"knot system broadcast\"}" }
+      - client.alice.wait_ticks: { ticks: 6 }
+      - server.run_command: { command: "knot_test client_probe alice chat_ui ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result chat_ui", save_as: cli_chat }
+          expr: "cli_chat.result >= 1"
+      - assert:
+          expr: "!(cli_chat.output[0] contains 'chat_send=0') && !(cli_chat.output[0] contains 'chat_receive=0') && !(cli_chat.output[0] contains 'chat_system=0')"
+          message: "ClientChatEvent SEND, RECEIVE, and SYSTEM_MESSAGE must all fire"
+      # Test ServerChatEvent.RECEIVED cancellation
+      - server.run_command: { command: "knot_test client_probe alice rchat2 reset_ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result rchat2", save_as: rchat2_res }
+          expr: "rchat2_res.result >= 1"
+      - client.alice.chat.send: { message: "[KNOT_CANCEL_CHAT] secret" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_meta last_chat", save_as: last_chat }
+          expr: "last_chat.output[0] contains 'KNOT_CANCEL_CHAT'"
+      - client.alice.wait_ticks: { ticks: 6 }
+      - server.run_command: { command: "knot_test client_probe alice chat_ui2 ui_events" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result chat_ui2", save_as: cli_chat2 }
+          expr: "cli_chat2.result >= 1"
+      - assert:
+          expr: "cli_chat2.output[0] contains 'chat_receive=0'"
+          message: "Cancelled ServerChatEvent.RECEIVED must not broadcast to client"

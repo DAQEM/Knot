@@ -1,0 +1,428 @@
+name: knot_gameplay_events_and_hooks
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-12, 3, -12], to: [12, 3, 12], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-12, 4, -12], to: [12, 12, 12] }
+  - server.player.set_gamemode: { name: "alice", mode: "survival" }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  # Wait >60 ticks so spawn invulnerability expires deterministically
+  - server.wait_ticks: { ticks: 65 }
+
+cases:
+  - name: tool_hooks_strippable_flattenable_and_till_soil
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 42.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 42.0 }
+      - server.wait_ticks: { ticks: 5 }
+      # 1. Custom ToolHooks.addStrippable: diamond_block -> gold_block + PlayerEvent.STRIP_LOG
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:diamond_block" }
+      - server.player.give: { name: "alice", item: "minecraft:diamond_axe", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 3, 2], save_as: stripped_custom }
+          expr: "stripped_custom.block == 'minecraft:gold_block'"
+      - server.run_command: { command: "knot_test event_count strip_log", save_as: strip1 }
+      - assert:
+          expr: "strip1.result >= 1"
+          message: "Custom ToolHooks.addStrippable must also fire PlayerEvent.STRIP_LOG"
+      # 2. Vanilla oak_log strip cancelled via PlayerEvent.STRIP_LOG
+      - server.run_command: { command: "knot_test flag cancel_strip_log true" }
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:oak_log" }
+      - server.wait_ticks: { ticks: 4 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - server.wait_ticks: { ticks: 8 }
+      - server.world.get_block: { pos: [0, 3, 2], save_as: oak_cancelled }
+      - assert:
+          expr: "oak_cancelled.block == 'minecraft:oak_log'"
+          message: "Cancelled PlayerEvent.STRIP_LOG must keep oak_log unstripped"
+      - server.run_command: { command: "knot_test flag cancel_strip_log false" }
+      # 3. ToolHooks.removeStrippable: acacia_log must NOT strip
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:acacia_log" }
+      - server.wait_ticks: { ticks: 4 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - server.wait_ticks: { ticks: 8 }
+      - server.world.get_block: { pos: [0, 3, 2], save_as: acacia_blocked }
+      - assert:
+          expr: "acacia_blocked.block == 'minecraft:acacia_log'"
+          message: "ToolHooks.removeStrippable must block stripping acacia_log"
+      # 4. Custom ToolHooks.addFlattenable: emerald_block -> iron_block
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:diamond_shovel", count: 1 }
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:emerald_block" }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 3, 2], save_as: flat_custom }
+          expr: "flat_custom.block == 'minecraft:iron_block'"
+      # 5. ToolHooks.removeFlattenable: podzol must NOT flatten
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:podzol" }
+      - server.wait_ticks: { ticks: 4 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - server.wait_ticks: { ticks: 8 }
+      - server.world.get_block: { pos: [0, 3, 2], save_as: podzol_blocked }
+      - assert:
+          expr: "podzol_blocked.block == 'minecraft:podzol'"
+          message: "ToolHooks.removeFlattenable must block flattening podzol"
+      # 6. Hoe tilling dirt -> farmland + BlockEvent.TILL_SOIL
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:diamond_hoe", count: 1 }
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:dirt" }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 3, 2], save_as: tilled }
+          expr: "tilled.block == 'minecraft:farmland'"
+      - server.run_command: { command: "knot_test event_count till_soil", save_as: till_cnt }
+      - assert:
+          expr: "till_cnt.result >= 1"
+          message: "BlockEvent.TILL_SOIL must fire when tilling dirt with a hoe"
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:stone" }
+
+  - name: block_events_place_break_clicks_destroy_speed_and_falling
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.world.set_block: { pos: [0, 3, 2], block: "minecraft:stone" }
+      - server.world.set_block: { pos: [0, 4, 2], block: "minecraft:air" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 42.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 42.0 }
+      # 1. BlockEvent.GET_DESTROY_SPEED (4x boost + cancel)
+      - server.run_command: { command: "knot_test test_destroy_speed alice", save_as: dspeed }
+      - assert:
+          expr: "dspeed.success == true && dspeed.result == 1 && dspeed.output[0] contains 'ratio_ok=true' && dspeed.output[0] contains 'cancel_ok=true'"
+          message: "BlockEvent.GET_DESTROY_SPEED must scale destroy progress accurately and support cancellation on both loaders"
+      # 2. BlockEvent.PLACE_BLOCK + RIGHT_CLICK_BLOCK (allowed)
+      - server.player.give: { name: "alice", item: "minecraft:dirt", count: 4 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 4, 2], save_as: placed }
+          expr: "placed.block == 'minecraft:dirt'"
+      - server.run_command: { command: "knot_test event_count place_block", save_as: place_cnt }
+      - server.run_command: { command: "knot_test event_count right_click_block", save_as: rclick_cnt }
+      - assert:
+          expr: "place_cnt.result >= 1 && rclick_cnt.result >= 1"
+          message: "BlockEvent.PLACE_BLOCK and RIGHT_CLICK_BLOCK must fire"
+      # 3. BlockEvent.LEFT_CLICK_BLOCK + BREAK_BLOCK (cancelled, then allowed)
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:diamond_shovel", count: 1 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 32.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "knot_test flag cancel_break_block true" }
+      - client.alice.input.attack: { hold_ticks: 15 }
+      - server.wait_ticks: { ticks: 6 }
+      - server.world.get_block: { pos: [0, 4, 2], save_as: still_dirt }
+      - server.run_command: { command: "knot_test event_count left_click_block", save_as: lclick_cnt }
+      - server.run_command: { command: "knot_test event_count break_block", save_as: brk_cnt1 }
+      - assert:
+          expr: "still_dirt.block == 'minecraft:dirt' && lclick_cnt.result >= 1 && brk_cnt1.result >= 1"
+          message: "Cancelled BlockEvent.BREAK_BLOCK must preserve block and fire LEFT_CLICK_BLOCK"
+      - server.run_command: { command: "knot_test flag cancel_break_block false" }
+      - client.alice.input.attack: { hold_ticks: 15 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 4, 2], save_as: broken }
+          expr: "broken.block == 'minecraft:air'"
+      # 4. BlockEvent.PLACE_BLOCK cancellation
+      - server.run_command: { command: "knot_test flag cancel_place_block true" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:dirt", count: 2 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 42.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - server.wait_ticks: { ticks: 8 }
+      - server.world.get_block: { pos: [0, 4, 2], save_as: not_placed }
+      - assert:
+          expr: "not_placed.block == 'minecraft:air'"
+          message: "Cancelled BlockEvent.PLACE_BLOCK must prevent block placement"
+      - server.run_command: { command: "knot_test flag cancel_place_block false" }
+      # 5. BlockEvent.FALLING_LAND (sand falling from Y=8 onto Y=3)
+      - server.world.set_block: { pos: [4, 4, 0], block: "minecraft:air" }
+      - server.world.set_block: { pos: [4, 8, 0], block: "minecraft:sand" }
+      - wait_until:
+          timeout_ticks: 60
+          interval_ticks: 3
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count falling_land", save_as: fall_cnt }
+          expr: "fall_cnt.result >= 1"
+      - server.world.get_block: { pos: [4, 4, 0], save_as: landed_sand }
+      - assert:
+          expr: "landed_sand.block == 'minecraft:sand'"
+          message: "Sand must land at [4,4,0] and fire BlockEvent.FALLING_LAND"
+      - server.world.set_block: { pos: [4, 4, 0], block: "minecraft:air" }
+
+  - name: farmland_trample_event_and_cancellation
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.world.set_block: { pos: [5, 3, 5], block: "minecraft:farmland" }
+      # 1. Cancelled trample keeps farmland intact
+      - server.run_command: { command: "knot_test flag cancel_farmland_trample true" }
+      - server.player.teleport: { name: "alice", pos: [5.5, 7.5, 5.5], yaw: 0.0, pitch: 0.0 }
+      - wait_until:
+          timeout_ticks: 60
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count farmland_trample", save_as: trample1 }
+          expr: "trample1.result >= 1"
+      - server.world.get_block: { pos: [5, 3, 5], save_as: farm_kept }
+      - assert:
+          expr: "farm_kept.block == 'minecraft:farmland'"
+          message: "Cancelled BlockEvent.FARMLAND_TRAMPLE must keep farmland intact"
+      # 2. Uncancelled trample turns farmland to dirt
+      - server.run_command: { command: "knot_test flag cancel_farmland_trample false" }
+      - server.player.teleport: { name: "alice", pos: [5.5, 7.5, 5.5], yaw: 0.0, pitch: 0.0 }
+      - wait_until:
+          timeout_ticks: 60
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [5, 3, 5], save_as: farm_dirt }
+          expr: "farm_dirt.block == 'minecraft:dirt'"
+      - server.world.set_block: { pos: [5, 3, 5], block: "minecraft:stone" }
+
+  - name: item_events_drop_pickup_use_throw_hurt_and_break
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "kill @e[type=minecraft:item]" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 0.0 }
+      # 1. ItemEvent.USE_ITEM via custom test_horn
+      - server.player.give: { name: "alice", item: "knot_test:test_horn", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count use_item", save_as: use_cnt }
+          expr: "use_cnt.result >= 1"
+      # 2. ItemEvent.THROW_ITEM via snowball
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:snowball", count: 4 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count throw_item", save_as: throw_cnt }
+          expr: "throw_cnt.result >= 1"
+      # 3. ItemEvent.DROP_ITEM (cancelled then allowed) + ItemEvent.PICKUP_ITEM
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:apple", count: 2 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "knot_test flag cancel_drop_item true" }
+      - client.alice.input.key: { key: "key.keyboard.q", action: "tap" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count drop_item", save_as: drop_cancel }
+          expr: "drop_cancel.result >= 1"
+      - server.world.query_entities: { center: [0.5, 4.5, 0.5], radius: 5.0, entity_type: "minecraft:item", save_as: items_cancelled }
+      - assert:
+          expr: "len(items_cancelled.entities) == 0"
+          message: "Cancelled ItemEvent.DROP_ITEM must prevent spawning an ItemEntity"
+      - server.run_command: { command: "knot_test flag cancel_drop_item false" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:apple", count: 2 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.key: { key: "key.keyboard.q", action: "tap" }
+      - server.wait_ticks: { ticks: 45 }
+      - client.alice.input.move: { forward: true, ticks: 12 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count pickup_item", save_as: pickup_cnt }
+          expr: "pickup_cnt.result >= 1"
+      # 4. ItemEvent.HURT_ITEM (mutable damage + cancel) & ItemEvent.ITEM_BREAK
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:wooden_shovel", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "knot_test flag cancel_hurt_item true" }
+      - server.run_command: { command: "knot_test hurt_item alice 10", save_as: hurt_cancel }
+      - assert:
+          expr: "hurt_cancel.output[0] contains 'before=0 after=0'"
+          message: "Cancelled ItemEvent.HURT_ITEM must prevent durability loss"
+      - server.run_command: { command: "knot_test flag cancel_hurt_item false" }
+      - server.run_command: { command: "knot_test flag double_item_damage true" }
+      - server.run_command: { command: "knot_test hurt_item alice 5", save_as: hurt_doubled }
+      - assert:
+          expr: "hurt_doubled.output[0] contains 'before=0 after=10'"
+          message: "ItemEvent.HURT_ITEM mutable damage modification must apply on both loaders"
+      - server.run_command: { command: "knot_test flag double_item_damage false" }
+      # Break a 1-durability wooden shovel by mining dirt in-game -> fires ItemEvent.ITEM_BREAK on both Fabric & NeoForge
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 32.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 32.0 }
+      - server.world.set_block: { pos: [0, 4, 2], block: "minecraft:dirt" }
+      - server.player.give: { name: "alice", item: "minecraft:wooden_shovel", count: 1, components: { "minecraft:damage": 58 } }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.attack: { hold_ticks: 15 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count item_break", save_as: break_cnt }
+          expr: "break_cnt.result >= 1"
+      - server.world.set_block: { pos: [0, 4, 2], block: "minecraft:air" }
+      - server.run_command: { command: "kill @e[type=minecraft:item]" }
+
+  - name: player_effects_eat_jump_shield_combat_and_movement
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "kill @e[type=minecraft:item]" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.run_command: { command: "effect clear alice" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      # 1. PlayerEvent.ADD_EFFECT cancellation then allowed via eating custom knot_test:test_food
+      - server.run_command: { command: "knot_test flag cancel_add_effect true" }
+      - server.run_command: { command: "effect give alice minecraft:speed 10 0" }
+      - server.player.query: { name: "alice", save_as: eff_blocked }
+      - assert:
+          expr: "len(eff_blocked.effects) == 0"
+          message: "Cancelled PlayerEvent.ADD_EFFECT must prevent applying status effect"
+      - server.run_command: { command: "knot_test flag cancel_add_effect false" }
+      - server.run_command: { command: "knot_test set_hunger alice 6" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "knot_test:test_food", count: 2 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 45 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count eat", save_as: eat_cnt }
+          expr: "eat_cnt.result >= 1"
+      - server.player.query: { name: "alice", save_as: after_eat }
+      - assert:
+          expr: "len(after_eat.effects) >= 1"
+          message: "Eating knot_test:test_food must fire PlayerEvent.EAT and apply custom TestMobEffects.TEST_EFFECT"
+      # 2. PlayerEvent.BLOCK_WITH_SHIELD (26.3 LivingEntityFabricMixin / NeoForge parity)
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:shield", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.mouse_button: { button: "right", action: "press" }
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_test attack_shield_test alice", save_as: shield_hit }
+      - client.alice.input.mouse_button: { button: "right", action: "release" }
+      - server.run_command: { command: "knot_test event_count block_with_shield", save_as: shield_cnt }
+      - assert:
+          expr: "shield_cnt.result >= 1"
+          message: "PlayerEvent.BLOCK_WITH_SHIELD must fire when blocking melee damage with a raised shield"
+      # 3. EntityEvent.PLAYER_HURT_ENTITY, PLAYER_KILL_ENTITY, and EntityEvent.ADD
+      - server.run_command: { command: "knot_test kill_mob_as alice" }
+      - server.run_command: { command: "knot_test event_count player_hurt_entity", save_as: hurt_ent }
+      - server.run_command: { command: "knot_test event_count player_kill_entity", save_as: kill_ent }
+      - server.run_command: { command: "knot_test event_count entity_add", save_as: add_ent }
+      - assert:
+          expr: "hurt_ent.result >= 1 && kill_ent.result >= 1 && add_ent.result >= 1"
+          message: "EntityEvent ADD, PLAYER_HURT_ENTITY, and PLAYER_KILL_ENTITY must all fire"
+      # 4. PlayerEvent.JUMP, LAND_ON_GROUND, MovementEvent (walk + crouch) & KnotServerPlayer distance trackers
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.move: { forward: true, jump: true, ticks: 15 }
+      - server.wait_ticks: { ticks: 15 }
+      - client.alice.input.move: { forward: true, sneak: true, ticks: 15 }
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_test event_count jump", save_as: jmp_cnt }
+      - server.run_command: { command: "knot_test event_count land_on_ground", save_as: land_cnt }
+      - server.run_command: { command: "knot_test event_count walk", save_as: walk_cnt }
+      - server.run_command: { command: "knot_test event_count crouch", save_as: crouch_cnt }
+      - server.run_command: { command: "knot_test movement_stats alice", save_as: mov_stats }
+      - assert:
+          expr: "jmp_cnt.result >= 1 && land_cnt.result >= 1 && walk_cnt.result >= 1 && crouch_cnt.result >= 1 && mov_stats.result > 0"
+          message: "Jump, LandOnGround, MovementEvent (walk/crouch), and KnotServerPlayer distance trackers must fire"
+
+  - name: server_explosion_pre_cancel_and_detonate
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.world.set_block: { pos: [-6, 4, -6], block: "minecraft:dirt" }
+      - server.run_command: { command: "knot_test flag cancel_explosion true" }
+      - server.run_command: { command: "knot_test trigger_explosion -6 5 -6" }
+      - server.wait_ticks: { ticks: 4 }
+      - server.world.get_block: { pos: [-6, 4, -6], save_as: intact_dirt }
+      - server.run_command: { command: "knot_test event_count explosion_pre", save_as: exp_pre1 }
+      - server.run_command: { command: "knot_test event_count explosion_detonate", save_as: exp_det1 }
+      - assert:
+          expr: "intact_dirt.block == 'minecraft:dirt' && exp_pre1.result >= 1 && exp_det1.result == 0"
+          message: "Cancelled ServerExplosionEvent.PRE must prevent detonation and preserve blocks"
+      - server.run_command: { command: "knot_test flag cancel_explosion false" }
+      - server.run_command: { command: "knot_test trigger_explosion -6 5 -6" }
+      - server.wait_ticks: { ticks: 4 }
+      - server.world.get_block: { pos: [-6, 4, -6], save_as: blown_dirt }
+      - server.run_command: { command: "knot_test event_count explosion_detonate", save_as: exp_det2 }
+      - assert:
+          expr: "blown_dirt.block == 'minecraft:air' && exp_det2.result >= 1"
+          message: "Uncancelled explosion must destroy blocks and fire ServerExplosionEvent.DETONATE"
+      - server.world.fill: { from: [-9, 3, -9], to: [-3, 3, -3], block: "minecraft:stone" }
+
+  - name: advancement_and_command_perform_cancellation
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "advancement revoke alice everything" }
+      - server.run_command: { command: "advancement grant alice only minecraft:story/root" }
+      - server.run_command: { command: "knot_test event_count advancement", save_as: adv_cnt }
+      - server.run_command: { command: "knot_test event_meta last_advancement", save_as: adv_meta }
+      - assert:
+          expr: "adv_cnt.result >= 1 && adv_meta.output[0] contains 'minecraft:story/root'"
+          message: "AdvancementEvent.ADVANCEMENT must fire when player earns an advancement"
+      # Run sentinel command cancelled by ServerCommandEvent.PERFORM (run via player command execution path)
+      - client.alice.chat.send: { message: "/knot_test blocked_cmd" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count command_blocked", save_as: cmd_blk }
+          expr: "cmd_blk.result >= 1"
+      - server.run_command: { command: "knot_test event_count blocked_cmd_executed", save_as: cmd_exec }
+      - assert:
+          expr: "cmd_exec.result == 0"
+          message: "Cancelled ServerCommandEvent.PERFORM must prevent the command from executing"

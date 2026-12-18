@@ -1,0 +1,155 @@
+name: knot_multiplayer_and_lifecycle
+topology:
+  server: true
+  clients: [alice, bob]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.bob.audit_mixins: {}
+  - client.alice.connect: {}
+  - client.bob.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.run_command: { command: "op bob" }
+  - server.world.fill: { from: [-10, 3, -10], to: [10, 3, 10], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-10, 4, -10], to: [10, 10, 10] }
+  - server.player.set_gamemode: { name: "alice", mode: "survival" }
+  - server.player.set_gamemode: { name: "bob", mode: "survival" }
+  - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.player.teleport: { name: "bob", pos: [2.5, 4.0, 0.5], yaw: 0.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 65 }
+
+cases:
+  - name: multiplayer_join_quit_and_broadcast_networking
+    steps:
+      - server.run_command: { command: "knot_test event_count player_join", save_as: joins_initial }
+      - assert:
+          expr: "joins_initial.result >= 2"
+          message: "PlayerEvent.PLAYER_JOIN must have fired for both alice and bob"
+      # Test Knot.NETWORKING.sendToPlayers broadcast to all connected clients
+      - server.run_command: { command: "knot_test client_probe all bcast1 ping:all-players", save_as: bcast_send }
+      - assert:
+          expr: "bcast_send.success == true && bcast_send.result == 2"
+          message: "Broadcast probe must target both connected players"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result bcast1", save_as: bcast_res }
+          expr: "bcast_res.result == 2"
+      - assert:
+          expr: "bcast_res.output[0] contains 'echo=all-players'"
+          message: "Both alice and bob must receive and echo Knot.NETWORKING.sendToPlayers broadcast"
+      # Test PlayerEvent.PLAYER_QUIT and reconnect PlayerEvent.PLAYER_JOIN
+      - server.run_command: { command: "knot_test event_count player_quit", save_as: quit_before }
+      - server.run_command: { command: "kick bob" }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count player_quit", save_as: quit_after }
+          expr: "quit_after.result == quit_before.result + 1"
+      - client.bob.disconnect: {}
+      - client.bob.connect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_test event_count player_join", save_as: joins_after }
+      - assert:
+          expr: "joins_after.result == joins_initial.result + 1"
+          message: "Reconnecting bob must increment PlayerEvent.PLAYER_JOIN"
+
+  - name: player_hurt_player_and_entity_hurt_player
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.set_gamemode: { name: "bob", mode: "survival" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.player.teleport: { name: "bob", pos: [2.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+      # Cancelled PvP damage
+      - server.run_command: { command: "knot_test flag cancel_player_hurt true" }
+      - server.player.query: { name: "bob", save_as: bob_before_cancel }
+      - server.run_command: { command: "knot_test pvp_attack alice bob", save_as: pvp_cancel }
+      - server.player.query: { name: "bob", save_as: bob_after_cancel }
+      - assert:
+          expr: "bob_after_cancel.health == bob_before_cancel.health"
+          message: "Cancelled PLAYER_HURT_PLAYER / ENTITY_HURT_PLAYER must prevent damage"
+      # Allowed PvP damage
+      - server.run_command: { command: "knot_test flag cancel_player_hurt false" }
+      - server.run_command: { command: "knot_test pvp_attack alice bob", save_as: pvp_ok }
+      - server.run_command: { command: "knot_test event_count player_hurt_player", save_as: php_cnt }
+      - server.run_command: { command: "knot_test event_count entity_hurt_player", save_as: ehp_cnt }
+      - server.player.query: { name: "bob", save_as: bob_after_hit }
+      - assert:
+          expr: "pvp_ok.result == 1 && bob_after_hit.health < bob_before_cancel.health && php_cnt.result >= 1 && ehp_cnt.result >= 1"
+          message: "PvP attack must reduce defender health and fire PLAYER_HURT_PLAYER and ENTITY_HURT_PLAYER"
+
+  - name: player_death_clone_respawn_and_dimension_change
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "gamerule minecraft:immediate_respawn true" }
+      - server.player.set_gamemode: { name: "bob", mode: "survival" }
+      - server.wait_ticks: { ticks: 5 }
+      # 1. Cancelled EntityEvent.PLAYER_DEATH saves bob
+      - server.run_command: { command: "knot_test flag cancel_player_death true" }
+      - server.run_command: { command: "knot_test damage_player bob 100", save_as: saved_death }
+      - server.run_command: { command: "knot_test event_count player_death", save_as: death_cnt1 }
+      - assert:
+          expr: "death_cnt1.result >= 1 && saved_death.output[0] contains 'alive=true'"
+          message: "Cancelled EntityEvent.PLAYER_DEATH must keep player alive"
+      # 2. Uncancelled death triggers PLAYER_DEATH, PLAYER_CLONE, and PLAYER_RESPAWN
+      - server.run_command: { command: "knot_test flag cancel_player_death false" }
+      - server.wait_ticks: { ticks: 25 }
+      - server.run_command: { command: "knot_test damage_player bob 100" }
+      - wait_until:
+          timeout_ticks: 60
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count player_respawn", save_as: respawn_cnt }
+          expr: "respawn_cnt.result >= 1"
+      - server.run_command: { command: "knot_test event_count player_clone", save_as: clone_cnt }
+      - server.run_command: { command: "knot_test event_meta clone_was_death", save_as: clone_meta }
+      - assert:
+          expr: "clone_cnt.result >= 1 && clone_meta.output[0] contains 'value=true'"
+          message: "Player death + respawn must fire PLAYER_CLONE (wasDeath=true) and PLAYER_RESPAWN"
+      # 3. PlayerEvent.CHANGE_DIMENSION (Overworld -> Nether -> Overworld)
+      - server.run_command: { command: "knot_test change_dim alice nether", save_as: to_nether }
+      - server.wait_ticks: { ticks: 8 }
+      - server.run_command: { command: "knot_test event_count change_dimension", save_as: dim_cnt }
+      - server.run_command: { command: "knot_test event_meta dim_change", save_as: dim_meta }
+      - assert:
+          expr: "dim_cnt.result >= 1 && dim_meta.output[0] contains 'minecraft:overworld->minecraft:the_nether'"
+          message: "PlayerEvent.CHANGE_DIMENSION must fire with overworld->the_nether"
+      - server.run_command: { command: "knot_test change_dim alice overworld" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5] }
+      - server.wait_ticks: { ticks: 5 }
+
+  - name: server_lifecycle_chunks_ticks_and_restart
+    steps:
+      - server.run_command: { command: "knot_test event_count lifecycle_before_start", save_as: lc_before }
+      - server.run_command: { command: "knot_test event_count lifecycle_starting", save_as: lc_starting }
+      - server.run_command: { command: "knot_test event_count lifecycle_started", save_as: lc_started }
+      - server.run_command: { command: "knot_test event_count server_level_load", save_as: lvl_load }
+      - server.run_command: { command: "knot_test event_count chunk_load", save_as: chk_load }
+      - server.run_command: { command: "knot_test event_count dedicated_server_tick_pre", save_as: dst_pre }
+      - server.run_command: { command: "knot_test event_count tick_server_post", save_as: tsp_post }
+      - assert:
+          expr: "lc_before.result >= 1 && lc_starting.result >= 1 && lc_started.result >= 1 && lvl_load.result >= 1 && chk_load.result >= 1 && dst_pre.result > 0 && tsp_post.result > 0"
+          message: "Server lifecycle, level load, chunk load, and tick events must all fire"
+      # Restart server cleanly and verify fresh startup + reload listener parity
+      - client.alice.disconnect: {}
+      - client.bob.disconnect: {}
+      - server.restart: {}
+      - server.audit_mixins: {}
+      - client.alice.connect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_test reload_count", save_as: after_restart_reload }
+      - assert:
+          expr: "after_restart_reload.success == true && after_restart_reload.result >= 1"
+          message: "Data reload listener must execute on restarted server"
+      - server.run_command: { command: "knot_test event_count lifecycle_started", save_as: lc_restarted }
+      - assert:
+          expr: "lc_restarted.result >= 1"
+          message: "ServerLifecycleEvent.STARTED must fire on restarted server"

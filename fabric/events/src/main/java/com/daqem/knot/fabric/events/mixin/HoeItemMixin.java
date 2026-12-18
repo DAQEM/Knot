@@ -1,10 +1,8 @@
 package com.daqem.knot.fabric.events.mixin;
 
 import com.daqem.knot.events.common.block.BlockEvent;
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -12,20 +10,21 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
-
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 @Mixin(HoeItem.class)
 public abstract class HoeItemMixin {
 
     @Inject(
             method = "useOn",
-            at = @At(value = "INVOKE", target = "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V"),
-            locals = LocalCapture.CAPTURE_FAILHARD
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V",
+                    shift = At.Shift.AFTER
+            )
     )
-    private void knot$onTillSoil(UseOnContext useOnContext, CallbackInfoReturnable<InteractionResult> cir, Level level, BlockPos blockPos, Pair<?, ?> pair, Predicate<?> predicate, Consumer<?> consumer, Player player) {
-        BlockEvent.TILL_SOIL.invoker().onTillSoil(level, blockPos, level.getBlockState(blockPos), player, useOnContext.getItemInHand());
+    private void knot$onTillSoil(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        BlockEvent.TILL_SOIL.invoker().onTillSoil(level, pos, level.getBlockState(pos), context.getPlayer(), context.getItemInHand());
     }
 }

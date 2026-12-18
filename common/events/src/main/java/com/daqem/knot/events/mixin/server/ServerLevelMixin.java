@@ -1,27 +1,23 @@
 package com.daqem.knot.events.mixin.server;
 
 import com.daqem.knot.api.Logger;
+import com.daqem.knot.events.server.ServerLevelLifecycleEvent;
 import com.daqem.knot.events.common.entity.EntityEvent;
-import com.daqem.knot.events.server.ServerExplosionEvent;
+import com.daqem.knot.events.server.CancellableExplosion;
 import com.daqem.knot.events.common.TickEvent;
-import com.daqem.knot.events.common.LevelLifecycleEvent;
 import com.daqem.knot.api.world.level.IServerLevel;
 import com.daqem.knot.api.world.level.KnotScheduledTask;
 import com.daqem.knot.events.server.ServerTickEvent;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ExplosionDamageCalculator;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.WritableLevelData;
@@ -47,7 +43,7 @@ public abstract class ServerLevelMixin extends Level implements WorldGenLevel, I
     @Unique
     private final PriorityQueue<KnotScheduledTask> knot$scheduledTasks = new PriorityQueue<>(Comparator.comparingLong(KnotScheduledTask::executionTime));
 
-    public ServerLevelMixin(WritableLevelData levelData, ResourceKey<Level> dimension, RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration, Supplier<ProfilerFiller> profiler, boolean isClientSide, boolean isDebug, long biomeZoomSeed, int maxChainedNeighborUpdates) {
+    protected ServerLevelMixin(WritableLevelData levelData, ResourceKey<Level> dimension, RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration, Supplier<ProfilerFiller> profiler, boolean isClientSide, boolean isDebug, long biomeZoomSeed, int maxChainedNeighborUpdates) {
         super(levelData, dimension, registryAccess, dimensionTypeRegistration, profiler, isClientSide, isDebug, biomeZoomSeed, maxChainedNeighborUpdates);
     }
 
@@ -99,8 +95,22 @@ public abstract class ServerLevelMixin extends Level implements WorldGenLevel, I
     }
 
     @Inject(method = "save", at = @At("HEAD"))
-    private void knot$onServerLevelSave(ProgressListener progressListener, boolean flush, boolean skipSave, CallbackInfo ci) {
-        LevelLifecycleEvent.SERVER_LEVEL_SAVE.invoker().onServerLevelSave((ServerLevel) (Object) this);
+    private void knot$onServerLevelSave(ProgressListener progressListener, boolean flush, boolean noSave, CallbackInfo ci) {
+        ServerLevelLifecycleEvent.SERVER_LEVEL_SAVE.invoker().onServerLevelSave((ServerLevel) (Object) this);
+    }
+
+    /**
+     * An explosion that was canceled before it ran should not be sent to the players either.
+     */
+    @Inject(
+            method = "explode",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Explosion;interactsWithBlocks()Z"),
+            cancellable = true
+    )
+    private void knot$skipCanceledExplosion(CallbackInfoReturnable<Explosion> cir, @Local Explosion explosion) {
+        if (((CancellableExplosion) explosion).knot$isCanceled()) {
+            cir.setReturnValue(explosion);
+        }
     }
 
     @Inject(method = "addEntity", at = @At("HEAD"), cancellable = true)

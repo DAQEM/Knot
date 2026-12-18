@@ -8,7 +8,6 @@
     "client.ChatListenerMixin",
     "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
-    "client.ContainerEventHandlerMixin",
     "client.DebugScreenOverlayMixin",
     "client.GuiGraphicsMixin",
     "client.GuiMixin",
@@ -21,7 +20,6 @@
     "client.ScreenMixin"
   ],
   "mixins": [
-    "common.MinecraftServerMixin",
     "common.block.BlockStateBaseMixin",
     "common.block.FallingBlockEntityMixin",
     "common.block.FarmBlockMixin",
@@ -43,9 +41,13 @@
     "common.item.ItemStackMixin",
     "common.item.ResultSlotMixin",
     "common.item.SmithingMenuMixin",
+    "compat.apothic_enchanting.ApothEnchantmentMenuMixin",
+    "server.ChunkMapMixin",
+    "server.ChunkSerializerMixin",
+    "server.ExplosionMixin",
     "server.LevelMixin",
     "server.LightningBoltMixin",
-    "server.ServerExplosionMixin",
+    "server.MinecraftServerMixin",
     "server.ServerLevelMixin"
   ],
   "injectors": {

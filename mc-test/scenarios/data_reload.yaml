@@ -1,0 +1,42 @@
+name: knot_data_reload
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.wait_ticks: { ticks: 5 }
+
+cases:
+  - name: knot_loaded_on_both_sides
+    steps:
+      - server.hello: { save_as: srv }
+      - client.alice.hello: { save_as: cli }
+      - assert:
+          expr: "srv.mods contains 'knot' && cli.mods contains 'knot'"
+          message: "Knot must be loaded on both server and client"
+
+  - name: data_reload_listener_runs_across_reloads
+    steps:
+      - server.run_command: { command: "knot_test reload_count", save_as: before }
+      - assert:
+          expr: "before.success == true && before.result >= 1 && before.output[0] contains 'resources=1'"
+          message: "Data reload listener must execute on initial server startup and load test data resources"
+      - server.datapack.reload: { save_as: reload1 }
+      - assert:
+          expr: "reload1.ok == true"
+          message: "First server.datapack.reload must succeed"
+      - server.run_command: { command: "knot_test reload_count", save_as: after1 }
+      - assert:
+          expr: "after1.success == true && after1.result == before.result + 1 && after1.output[0] contains 'resources=1'"
+          message: "Data reload listener must execute again on the first datapack reload"
+      - server.datapack.reload: { save_as: reload2 }
+      - assert:
+          expr: "reload2.ok == true"
+          message: "Second server.datapack.reload must succeed"
+      - server.run_command: { command: "knot_test reload_count", save_as: after2 }
+      - assert:
+          expr: "after2.success == true && after2.result == after1.result + 1 && after2.output[0] contains 'resources=1'"
+          message: "Data reload listener must continue executing on subsequent datapack reloads"

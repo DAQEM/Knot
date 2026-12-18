@@ -16,9 +16,9 @@ import java.util.Collection;
 public abstract class FishingRodHookedTriggerMixin {
 
     @Inject(method = "trigger", at = @At("HEAD"))
-    private void trigger(ServerPlayer serverPlayer, ItemStack itemStack, FishingHook fishingHook, Collection<ItemStack> collection, CallbackInfo ci) {
-        for (ItemStack stack : collection) {
-            PlayerEvent.FISH_UP_ITEM.invoker().onFishUpItem(serverPlayer, stack);
+    private void trigger(ServerPlayer player, ItemStack rod, FishingHook hook, Collection<ItemStack> items, CallbackInfo ci) {
+        for (ItemStack stack : items) {
+            PlayerEvent.FISH_UP_ITEM.invoker().onFishUpItem(player, stack);
         }
     }
 }

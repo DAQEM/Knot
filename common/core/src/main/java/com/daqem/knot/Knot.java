@@ -1,24 +1,29 @@
 package com.daqem.knot;
 
+import com.daqem.knot.api.world.entity.player.FakePlayerService;
+import com.daqem.knot.api.world.item.ItemTransferService;
 import com.daqem.knot.events.EventsService;
 import com.daqem.knot.networking.NetworkingService;
+import com.daqem.knot.permissions.PermissionsService;
 import com.daqem.knot.registry.Registrar;
+import com.daqem.knot.registry.Registry;
 import com.daqem.knot.registry.client.*;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
 import com.daqem.knot.registry.menu.MenuRegistry;
 import com.daqem.knot.registry.resource.ReloadRegistry;
-import com.daqem.knot.registry.villager.VillagerTradeRegistry;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 import java.util.ServiceLoader;
+import java.util.function.Predicate;
 
 /**
  * The core API class for Knot.
@@ -49,12 +54,13 @@ public class Knot {
     public static final ReloadRegistry RELOAD_REGISTRY = SERVICES.getRegistry().getReloadRegistry();
     public static final KeyMappingRegistry KEY_MAPPING_REGISTRY = SERVICES.getRegistry().getKeyMappingRegistry();
     public static final ColorHandlerRegistry COLOR_HANDLER_REGISTRY = SERVICES.getRegistry().getColorHandlerRegistry();
-    public static final RenderTypeRegistry RENDER_TYPE_REGISTRY = SERVICES.getRegistry().getRenderTypeRegistry();
     public static final EntityModelLayerRegistry ENTITY_MODEL_LAYER_REGISTRY = SERVICES.getRegistry().getEntityModelLayerRegistry();
     public static final ParticleProviderRegistry PARTICLE_PROVIDER_REGISTRY = SERVICES.getRegistry().getParticleProviderRegistry();
     public static final ConfigScreenRegistry CONFIG_SCREEN_REGISTRY = SERVICES.getRegistry().getConfigScreenRegistry();
     public static final FuelRegistry FUEL_REGISTRY = SERVICES.getRegistry().getFuelRegistry();
-    public static final VillagerTradeRegistry TRADE_REGISTRY = SERVICES.getRegistry().getVillagerTradeRegistry();
+    public static final PermissionsService PERMISSIONS = SERVICES.getPermissions();
+    public static final FakePlayerService FAKE_PLAYER = SERVICES.getFakePlayer();
+    public static final ItemTransferService ITEM_TRANSFER = SERVICES.getItemTransfer();
 
     private final String modId;
     public final Logger LOGGER;
@@ -110,5 +116,51 @@ public class Knot {
 
     public void error(String message, Throwable t) {
         LOGGER.error(message, t);
+    }
+
+    public boolean hasPermission(CommandSourceStack source, String permissionNode) {
+        return PERMISSIONS.check(source, this.modId + "." + permissionNode);
+    }
+
+    public boolean hasPermission(CommandSourceStack source, String permissionNode, int fallbackLevel) {
+        return PERMISSIONS.check(source, this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    public boolean hasPermission(ServerPlayer player, String permissionNode) {
+        return PERMISSIONS.check(player, this.modId + "." + permissionNode);
+    }
+
+    public boolean hasPermission(ServerPlayer player, String permissionNode, int fallbackLevel) {
+        return PERMISSIONS.check(player, this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    /**
+     * Creates a command requirement for a permission node of this mod. Defaults to level 2.
+     * <pre>
+     * Commands.literal("fly").requires(MyMod.API.requirePermission("command.fly"))
+     * </pre>
+     *
+     * @param permissionNode The permission node without the mod id (e.g., "command.fly").
+     * @return A requirement to pass to {@code .requires(...)}.
+     * @see PermissionsService#require(String, int)
+     */
+    public Predicate<CommandSourceStack> requirePermission(String permissionNode) {
+        return PERMISSIONS.require(this.modId + "." + permissionNode);
+    }
+
+    /**
+     * Creates a command requirement for a permission node of this mod.
+     *
+     * @param permissionNode The permission node without the mod id (e.g., "command.fly").
+     * @param fallbackLevel  The OP level to fall back to if no permission manager decides on the node (0-4).
+     * @return A requirement to pass to {@code .requires(...)}.
+     * @see PermissionsService#require(String, int)
+     */
+    public Predicate<CommandSourceStack> requirePermission(String permissionNode, int fallbackLevel) {
+        return PERMISSIONS.require(this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    public <T> Registry<T> createRegistry(net.minecraft.core.Registry<T> registry) {
+        return REGISTRAR.createRegistry(registry, this.modId);
     }
 }

@@ -3,7 +3,7 @@ package com.daqem.knot.events.mixin.common.block;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.block.BlockEvent;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -19,11 +19,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BlockStateBaseMixin {
 
     @Inject(at = @At("RETURN"), method = "useItemOn", cancellable = true)
-    public void use(ItemStack itemStack, Level level, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult, CallbackInfoReturnable<InteractionResult> cir) {
+    public void use(ItemStack itemStack, Level level, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult, CallbackInfoReturnable<ItemInteractionResult> cir) {
         BlockState state = level.getBlockState(blockHitResult.getBlockPos());
         EventResult eventResult = BlockEvent.RIGHT_CLICK_BLOCK.invoker().onRightClickBlock(itemStack, level, player, interactionHand, state, blockHitResult.getBlockPos());
         if (eventResult.cancelsEvent()) {
-            cir.setReturnValue(InteractionResult.FAIL);
+            cir.setReturnValue(ItemInteractionResult.FAIL);
         }
     }
 }

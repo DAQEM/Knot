@@ -1,12 +1,12 @@
 package com.daqem.knot.events.mixin.client;
 
-import com.daqem.knot.events.EventResult;
-import org.apache.commons.lang3.mutable.MutableObject;
 import com.daqem.knot.events.client.*;
-import com.daqem.knot.events.common.LevelLifecycleEvent;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.platform.WindowEventHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,9 +16,9 @@ import net.minecraft.util.thread.ReentrantBlockableEventLoop;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,21 +36,18 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
 
     @Shadow
     @Nullable
-    public Screen screen;
-
-    @Shadow
-    @Nullable
     public HitResult hitResult;
 
     @Shadow
     @Nullable
     public LocalPlayer player;
 
-    @Unique
-    private boolean knot$cancelScreenSwap = false;
+    @Shadow
+    @Nullable
+    public Screen screen;
 
-    public MinecraftMixin(String string) {
-        super(string);
+    public MinecraftMixin(String name) {
+        super(name);
     }
 
     @Inject(
@@ -75,12 +72,12 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     )
     private void knot$onSetLevel(CallbackInfo ci) {
         if (this.level != null) {
-            LevelLifecycleEvent.CLIENT_LEVEL_UNLOAD.invoker().onClientLevelUnload(this.level);
+            ClientLevelLifecycleEvent.CLIENT_LEVEL_UNLOAD.invoker().onClientLevelUnload(this.level);
         }
     }
 
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V",
+            method = {"disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", "clearClientLevel"},
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Gui;onDisconnected()V",
@@ -89,48 +86,60 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     )
     private void knot$onDisconnect(CallbackInfo ci) {
         if (this.level != null) {
-            LevelLifecycleEvent.CLIENT_LEVEL_UNLOAD.invoker().onClientLevelUnload(this.level);
+            ClientLevelLifecycleEvent.CLIENT_LEVEL_UNLOAD.invoker().onClientLevelUnload(this.level);
         }
     }
 
-    @Inject(at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;gameThread:Ljava/lang/Thread;", shift = At.Shift.AFTER, ordinal = 0, opcode = Opcodes.PUTFIELD), method = "run")
+    @Inject(at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;gameThread:Ljava/lang/Thread;", shift = At.Shift.AFTER, ordinal = 0, opcode = 181), method = "run")
     private void knot$onClientStarted(CallbackInfo ci) {
         // This triggers when the client initialization is finished and the loop begins.
         ClientLifecycleEvent.STARTED.invoker().onClientStarted((Minecraft) (Object) this);
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", shift = At.Shift.AFTER), method = "destroy")
+    @Inject(at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", shift = At.Shift.AFTER, remap = false), method = "destroy")
     private void knot$onClientStopping(CallbackInfo ci) {
         // This triggers as soon as the shutdown sequence is initiated.
         ClientLifecycleEvent.STOPPING.invoker().onClientStopping((Minecraft) (Object) this);
     }
 
+    /**
+     * The local also has to change, as the game initializes that screen after it has set the field.
+     */
     @WrapOperation(
             method = "setScreen",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = Opcodes.PUTFIELD)
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = 181)
     )
-    private void knot$wrapScreenChange(Minecraft instance, Screen newScreen, Operation<Void> original) {
+    private void knot$wrapScreenChange(Minecraft instance, Screen newScreen, Operation<Void> original, @Local(argsOnly = true) LocalRef<Screen> screenRef, @Share("alreadyOpened") LocalBooleanRef alreadyOpened) {
+        Screen currentScreen = this.screen;
         MutableObject<Screen> screenWrapper = new MutableObject<>(newScreen);
 
-        EventResult result = ClientScreenEvent.BEFORE_OPEN.invoker().onBeforeOpen(this.screen, screenWrapper);
+        boolean cancelled = ClientScreenEvent.BEFORE_OPEN.invoker().onBeforeOpen(currentScreen, screenWrapper).cancelsEvent();
+        boolean changedByListener = this.screen != currentScreen;
 
-        // If canceled, we simply don't call original.call(), so the field is never updated.
-        if (result.cancelsEvent()) {
+        if (cancelled) {
+            alreadyOpened.set(changedByListener);
+            screenRef.set(this.screen);
             return;
         }
 
-        // Proceed with the wrapped (potentially replaced) screen
+        if (changedByListener && this.screen != null) {
+            this.screen.removed();
+        }
+
+        screenRef.set(screenWrapper.getValue());
         original.call(instance, screenWrapper.getValue());
     }
 
+    /**
+     * A listener that cancels the event and calls {@link Minecraft#setScreen(Screen)} itself has already initialized its screen.
+     */
     @Inject(
             method = "setScreen",
-            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", shift = At.Shift.BEFORE),
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;", opcode = 181, shift = At.Shift.AFTER),
             cancellable = true
     )
-    private void knot$cancelSetScreen(Screen screen, CallbackInfo ci) {
-        if (this.knot$cancelScreenSwap) {
-            this.knot$cancelScreenSwap = false;
+    private void knot$skipSecondInit(CallbackInfo ci, @Share("alreadyOpened") LocalBooleanRef alreadyOpened) {
+        if (alreadyOpened.get()) {
             ci.cancel();
         }
     }

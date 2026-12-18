@@ -10,10 +10,11 @@
     "client.GuiGraphicsMixin"
   ],
   "mixins": [
-    "BucketItemMixin",
-    "ItemStackMixin",
     "AxeItemMixin",
     "BlockBehaviourMixin",
-    "HoeItemMixin"
+    "BucketItemMixin",
+    "HoeItemMixin",
+    "ItemStackMixin",
+    "ShovelItemMixin"
   ]
 }

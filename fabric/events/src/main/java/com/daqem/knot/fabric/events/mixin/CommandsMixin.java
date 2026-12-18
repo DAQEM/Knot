@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Commands.class)
 public abstract class CommandsMixin {
 
-    @Inject(method = "performCommand", at = @At("HEAD"), cancellable = true)
+    @Inject(
+            method = "performCommand",
+            at = @At("HEAD"),
+            cancellable = true
+    )
     private void knot$onPerformCommand(ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
         MutableObject<ParseResults<CommandSourceStack>> resultsRef = new MutableObject<>(parseResults);
         MutableObject<Throwable> exceptionRef = new MutableObject<>(null);

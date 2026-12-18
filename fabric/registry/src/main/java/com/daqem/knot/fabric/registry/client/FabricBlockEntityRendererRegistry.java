@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 public class FabricBlockEntityRendererRegistry implements BlockEntityRendererRegistry {
 
     @Override
-    public <T extends BlockEntity> void bind(Supplier<BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
+    public <T extends BlockEntity> void bind(Supplier<? extends BlockEntityType<? extends T>> type, BlockEntityRendererProvider<T> provider) {
         BlockEntityRenderers.register(type.get(), provider);
     }
 }

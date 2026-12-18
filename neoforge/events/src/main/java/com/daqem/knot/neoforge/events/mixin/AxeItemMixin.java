@@ -1,14 +1,17 @@
 package com.daqem.knot.neoforge.events.mixin;
 
+import com.daqem.knot.api.util.ToolHooksStorage;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,10 +20,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Optional;
 
 @Mixin(AxeItem.class)
-public abstract class AxeItemMixin extends Item {
+public abstract class AxeItemMixin {
 
-    public AxeItemMixin(Properties properties) {
-        super(properties);
+    @ModifyReturnValue(method = "getAxeStrippingState", at = @At("RETURN"))
+    private static @Nullable BlockState knot$applyCustomToolHooks(@Nullable BlockState original, BlockState state) {
+        Block block = state.getBlock();
+        Block target = ToolHooksStorage.ADDED_STRIPPABLES.get(block);
+        if (target != null) {
+            return target.withPropertiesOf(state);
+        }
+        if (original != null && ToolHooksStorage.isStrippableRemoved(block, original.getBlock())) {
+            return null;
+        }
+        return original;
     }
 
     @Inject(
@@ -32,17 +44,16 @@ public abstract class AxeItemMixin extends Item {
             ),
             cancellable = true
     )
-    private void onEvaluateLogStrip(Level level, BlockPos blockPos, Player player, BlockState blockState, UseOnContext context, CallbackInfoReturnable<Optional<BlockState>> cir) {
+    private void knot$onStripLog(Level level, BlockPos pos, @Nullable Player player, BlockState state, UseOnContext context, CallbackInfoReturnable<Optional<BlockState>> cir) {
         if (player != null) {
             EventResult eventResult = PlayerEvent.STRIP_LOG.invoker().onStripLog(
                     player,
                     context.getHand(),
                     context.getItemInHand(),
-                    blockPos,
-                    blockState,
+                    pos,
+                    state,
                     level
             );
-
             if (eventResult.cancelsEvent()) {
                 cir.setReturnValue(Optional.empty());
             }

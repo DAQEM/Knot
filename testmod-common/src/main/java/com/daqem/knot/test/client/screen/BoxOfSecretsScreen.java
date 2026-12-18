@@ -11,18 +11,18 @@ public class BoxOfSecretsScreen extends AbstractContainerScreen<@NotNull BoxOfSe
 
     public BoxOfSecretsScreen(BoxOfSecretsMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageHeight = 114 + 6 * 18;
+//        this.imageHeight = 114 + 6 * 18;
         this.inventoryLabelY = this.imageHeight - 94;
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
+    protected void renderBg(@NotNull GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF000000);
     }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
 
         String coordText = "Opened at: " + menu.getPos().toShortString();

@@ -1,7 +1,5 @@
 package com.daqem.knot.api.util;
 
-import com.daqem.knot.api.mixin.AxeItemAccessor;
-import com.daqem.knot.api.mixin.ShovelItemAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -15,9 +13,7 @@ public interface ToolHooks {
      * @param result The resulting block
      */
     static void addStrippable(Block input, Block result) {
-        HashMap<Block, Block> map = new HashMap<>(AxeItemAccessor.knot$getStrippables());
-        map.put(input, result);
-        AxeItemAccessor.knot$setStrippables(map);
+        ToolHooksStorage.addStrippable(input, result);
     }
 
     /**
@@ -25,9 +21,7 @@ public interface ToolHooks {
      * @param strippables A map of blocks to be stripped and their resulting blocks
      */
     static void addStrippables(HashMap<Block, Block> strippables) {
-        HashMap<Block, Block> map = new HashMap<>(AxeItemAccessor.knot$getStrippables());
-        map.putAll(strippables);
-        AxeItemAccessor.knot$setStrippables(map);
+        strippables.forEach(ToolHooksStorage::addStrippable);
     }
 
     /**
@@ -36,9 +30,7 @@ public interface ToolHooks {
      * @param result The resulting block to be removed
      */
     static void removeStrippable(Block input, Block result) {
-        HashMap<Block, Block> map = new HashMap<>(AxeItemAccessor.knot$getStrippables());
-        map.remove(input, result);
-        AxeItemAccessor.knot$setStrippables(map);
+        ToolHooksStorage.removeStrippable(input, result);
     }
 
     /**
@@ -47,9 +39,7 @@ public interface ToolHooks {
      * @param result The resulting block state
      */
     static void addFlattenable(Block input, BlockState result) {
-        HashMap<Block, BlockState> map = new HashMap<>(ShovelItemAccessor.knot$getFlattenables());
-        map.put(input, result);
-        ShovelItemAccessor.knot$setFlattenables(map);
+        ToolHooksStorage.addFlattenable(input, result);
     }
 
     /**
@@ -57,9 +47,7 @@ public interface ToolHooks {
      * @param flattenables A map of blocks to be flattened and their resulting block states
      */
     static void addFlattenables(HashMap<Block, BlockState> flattenables) {
-        HashMap<Block, BlockState> map = new HashMap<>(ShovelItemAccessor.knot$getFlattenables());
-        map.putAll(flattenables);
-        ShovelItemAccessor.knot$setFlattenables(map);
+        flattenables.forEach(ToolHooksStorage::addFlattenable);
     }
 
     /**
@@ -68,8 +56,6 @@ public interface ToolHooks {
      * @param result The resulting block state to be removed
      */
     static void removeFlattenable(Block input, BlockState result) {
-        HashMap<Block, BlockState> map = new HashMap<>(ShovelItemAccessor.knot$getFlattenables());
-        map.remove(input, result);
-        ShovelItemAccessor.knot$setFlattenables(map);
+        ToolHooksStorage.removeFlattenable(input, result);
     }
 }

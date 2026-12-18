@@ -1,22 +1,76 @@
-architectury {
-    common(rootProject.enabled_platforms.split(","))
+plugins {
+    id 'knot-submodule'
+    id 'net.neoforged.moddev'
 }
 
-apply from: rootProject.file("gradle/scripts/platform.gradle")
 apply from: rootProject.file("gradle/scripts/maven-publishing.gradle")
 
+neoForge {
+    neoFormVersion = neo_form_version
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+
+    def at = rootProject.file('common/core/src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+}
+
+configurations {
+    aggregateJava { canBeResolved = true; canBeConsumed = false }
+    aggregateResources { canBeResolved = true; canBeConsumed = false }
+}
+
 dependencies {
-    modCompileOnly "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
+    compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+    annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
 
-    common(project(path: ":common-api", configuration: "namedElements")) { transitive = false }
-    shadowBundle(project(path: ":common-api", configuration: "namedElements")) { transitive = false }
+    def commonSubmodules = [
+            ':common-api', ':common-networking', ':common-events', ':common-registry'
+    ]
 
-    common(project(path: ":common-networking", configuration: "namedElements")) { transitive = false }
-    shadowBundle(project(path: ":common-networking", configuration: "namedElements")) { transitive = false }
+    commonSubmodules.each { proj ->
+        compileOnly(project(proj)) {
+            attributes { attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common') }
+        }
 
-    common(project(path: ":common-events", configuration: "namedElements")) { transitive = false }
-    shadowBundle(project(path: ":common-events", configuration: "namedElements")) { transitive = false }
+        aggregateJava project(path: proj, configuration: 'moduleJava')
+        aggregateResources project(path: proj, configuration: 'moduleResources')
+    }
+}
 
-    common(project(path: ":common-registry", configuration: "namedElements")) { transitive = false }
-    shadowBundle(project(path: ":common-registry", configuration: "namedElements")) { transitive = false }
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(configurations.aggregateJava)
+    source(configurations.aggregateJava)
+}
+
+processResources {
+    dependsOn(configurations.aggregateResources)
+    from(configurations.aggregateResources)
+}
+
+tasks.named('sourcesJar', Jar) {
+    dependsOn(configurations.aggregateJava)
+    from(configurations.aggregateJava)
+    dependsOn(configurations.aggregateResources)
+    from(configurations.aggregateResources)
+}
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations.named("$variant") { attributes { attribute(loaderAttribute, 'common') } }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named("$variant") { attributes { attribute(loaderAttribute, 'common') } }
+    }
+}
+
+tasks.register('printVersionName') {
+    doLast {
+        println version
+    }
 }
