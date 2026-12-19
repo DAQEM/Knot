@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.1] - 2026-12-19
+
+### Fixed
+- Fixed `NullPointerException` on Forge when emptying mob buckets (e.g. axolotl, fish, tadpole buckets) or supplier-based modded buckets in `BucketItemMixin` by calling Forge's `BucketItem#getFluid()` instead of reading the null `content` field directly.
+
 ## [2.0.0] - 2026-12-18
 
 Backport of Knot 9.2.0 (Minecraft 1.21.1) to Minecraft 1.20.1 for Fabric and Forge. The modules, services, registries, networking and events are kept, except for the API differences below. See [docs/porting-1.20.1.md](docs/porting-1.20.1.md) for how to port a mod that uses Knot.
