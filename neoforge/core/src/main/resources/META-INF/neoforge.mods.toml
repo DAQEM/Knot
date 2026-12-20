@@ -41,5 +41,8 @@ config = "knot-registry.mixins.json"
 [[mixins]]
 config = "knot-events-neoforge.mixins.json"
 
+[[mixins]]
+config = "knot-registry-neoforge.mixins.json"
+
 [[accessTransformers]]
 file="META-INF/accesstransformer.cfg"
