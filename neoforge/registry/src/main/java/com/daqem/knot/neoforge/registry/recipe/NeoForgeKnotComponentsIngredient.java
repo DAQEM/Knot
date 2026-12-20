@@ -10,13 +10,14 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import org.jspecify.annotations.NonNull;
@@ -27,6 +28,8 @@ import java.util.stream.Stream;
 
 public class NeoForgeKnotComponentsIngredient implements ICustomIngredient {
 
+    public static final Identifier ID = Identifier.fromNamespaceAndPath("knot", "components");
+
     private final Ingredient base;
     private final DataComponentPatch components;
 
@@ -34,7 +37,7 @@ public class NeoForgeKnotComponentsIngredient implements ICustomIngredient {
             Ingredient.CODEC.fieldOf("base").forGetter(i -> i.base),
             DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(i -> i.components),
             // Forces DataGen to write "fabric:type": "knot:components" into the JSON while remaining optional on read
-            Codec.STRING.optionalFieldOf("fabric:type").forGetter(_ -> Optional.of("knot:components"))
+            Codec.STRING.optionalFieldOf("fabric:type").forGetter(_ -> Optional.of(ID.toString()))
     ).apply(inst, (base, components, _) -> new NeoForgeKnotComponentsIngredient(base, components)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NeoForgeKnotComponentsIngredient> STREAM_CODEC = StreamCodec.composite(
@@ -60,6 +63,25 @@ public class NeoForgeKnotComponentsIngredient implements ICustomIngredient {
 
     public static Ingredient of(HolderSet<Item> tag, DataComponentPatch components) {
         return of(Ingredient.of(tag), components);
+    }
+
+    public Ingredient base() {
+        return base;
+    }
+
+    public DataComponentPatch components() {
+        return components;
+    }
+
+    /**
+     * Converts this ingredient to NeoForge's built-in {@link DataComponentIngredient} for network syncing so
+     * {@code knot:components} does not need to be registered in the synced {@code neoforge:ingredient_serializer} registry.
+     */
+    public Ingredient toSyncableIngredient() {
+        HolderSet<Item> items = !base.isCustom()
+                ? base.getValues()
+                : HolderSet.direct(base.items().toList());
+        return new DataComponentIngredient(items, components, false).toVanilla();
     }
 
     @Override
