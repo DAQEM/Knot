@@ -10,7 +10,6 @@
     "BlockItemMixin",
     "BlockTransformerMixin",
     "BucketItemMixin",
-    "CommandsMixin",
     "ItemStackMixin",
     "LivingEntityFabricMixin",
     "PlayerAdvancementsMixin",

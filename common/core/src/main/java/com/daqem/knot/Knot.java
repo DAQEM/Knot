@@ -8,6 +8,7 @@ import com.daqem.knot.permissions.PermissionsService;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.Registry;
 import com.daqem.knot.registry.client.*;
+import com.daqem.knot.registry.command.CommandArgumentRegistry;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
@@ -58,6 +59,7 @@ public class Knot {
     public static final ParticleProviderRegistry PARTICLE_PROVIDER_REGISTRY = SERVICES.getRegistry().getParticleProviderRegistry();
     public static final ConfigScreenRegistry CONFIG_SCREEN_REGISTRY = SERVICES.getRegistry().getConfigScreenRegistry();
     public static final FuelRegistry FUEL_REGISTRY = SERVICES.getRegistry().getFuelRegistry();
+    public static final CommandArgumentRegistry COMMAND_ARGUMENT_REGISTRY = SERVICES.getRegistry().getCommandArgumentRegistry();
     public static final PermissionsService PERMISSIONS = SERVICES.getPermissions();
     public static final FakePlayerService FAKE_PLAYER = SERVICES.getFakePlayer();
     public static final ItemTransferService ITEM_TRANSFER = SERVICES.getItemTransfer();
