@@ -11,19 +11,27 @@ import com.daqem.knot.events.common.entity.player.PlayerEvent;
 import com.daqem.knot.events.common.item.ItemEvent;
 import com.daqem.knot.events.server.ServerTickEvent;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.OptionalInt;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin extends Player implements KnotServerPlayer {
@@ -230,6 +238,44 @@ public abstract class ServerPlayerMixin extends Player implements KnotServerPlay
         EventResult result = EntityEvent.PLAYER_DEATH.invoker().onPlayerDeath(player, source);
         if (result.cancelsEvent()) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "openMenu(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;", at = @At("HEAD"))
+    private void knot$onOpenMenu(MenuProvider provider, CallbackInfoReturnable<OptionalInt> cir) {
+        PlayerEvent.OPEN_MENU.invoker().onOpenMenu((ServerPlayer) (Object) this, provider);
+    }
+
+    @Inject(method = "doCloseContainer()V", at = @At("HEAD"))
+    private void knot$onCloseContainer(CallbackInfo ci) {
+        PlayerEvent.CLOSE_CONTAINER.invoker().onCloseContainer((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void knot$onSaveData(ValueOutput output, CallbackInfo ci) {
+        PlayerEvent.SAVE_DATA.invoker().onSaveData((ServerPlayer) (Object) this, output);
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void knot$onLoadData(ValueInput input, CallbackInfo ci) {
+        PlayerEvent.LOAD_DATA.invoker().onLoadData((ServerPlayer) (Object) this, input);
+    }
+
+    @Inject(method = "getTabListDisplayName()Lnet/minecraft/network/chat/Component;", at = @At("RETURN"), cancellable = true)
+    private void knot$onGetTabListDisplayName(CallbackInfoReturnable<Component> cir) {
+        Component original = cir.getReturnValue();
+        MutableObject<Component> mutable = new MutableObject<>(original);
+        PlayerEvent.GET_TAB_LIST_NAME.invoker().onGetTabListName((ServerPlayer) (Object) this, mutable);
+        if (mutable.get() != original) {
+            cir.setReturnValue(mutable.get());
+        }
+    }
+
+    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    private void knot$onIsInvulnerableTo(ServerLevel level, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+        EventResult result = PlayerEvent.IS_INVULNERABLE.invoker().isInvulnerable((ServerPlayer) (Object) this, level, source);
+        if (result.isTrue()) {
+            cir.setReturnValue(true);
         }
     }
 }

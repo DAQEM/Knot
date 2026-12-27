@@ -1,6 +1,8 @@
 package com.daqem.knot.events.mixin.common.item;
 
+import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.item.ItemEvent;
+import com.daqem.knot.events.common.menu.MenuEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +28,14 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
             if (this.resultSlots.getRecipeUsed() instanceof RecipeHolder<?> recipeHolder) {
                 ItemEvent.CRAFT_ITEM.invoker().onCraftItem(serverPlayer, recipeHolder.value(), itemStack);
             }
+        }
+    }
+
+    @Inject(method = "createResult()V", at = @At("TAIL"), cancellable = true)
+    private void knot$onCreateResult(CallbackInfo ci) {
+        EventResult result = MenuEvent.SMITHING_CREATE_RESULT.invoker().onSmithingCreateResult((SmithingMenu) (Object) this, this.player, this.inputSlots, this.resultSlots);
+        if (result.cancelsEvent()) {
+            ci.cancel();
         }
     }
 }

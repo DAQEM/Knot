@@ -5,9 +5,12 @@ import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
 import com.daqem.knot.events.EventResult;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +21,10 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.apache.commons.lang3.mutable.MutableFloat;
+import org.apache.commons.lang3.mutable.MutableObject;
 
 public interface PlayerEvent {
 
@@ -54,6 +60,14 @@ public interface PlayerEvent {
     Event<PlayerQuit> PLAYER_QUIT = EventFactory.createLoop(PlayerQuit.class);
     Event<PlayerRespawn> PLAYER_RESPAWN = EventFactory.createLoop(PlayerRespawn.class);
     Event<PlayerClone> PLAYER_CLONE = EventFactory.createLoop(PlayerClone.class);
+
+    Event<OpenMenu> OPEN_MENU = EventFactory.createLoop(OpenMenu.class);
+    Event<CloseContainer> CLOSE_CONTAINER = EventFactory.createLoop(CloseContainer.class);
+    Event<SaveData> SAVE_DATA = EventFactory.createLoop(SaveData.class);
+    Event<LoadData> LOAD_DATA = EventFactory.createLoop(LoadData.class);
+    Event<GetDisplayName> GET_DISPLAY_NAME = EventFactory.createLoop(GetDisplayName.class);
+    Event<GetTabListName> GET_TAB_LIST_NAME = EventFactory.createLoop(GetTabListName.class);
+    Event<IsInvulnerable> IS_INVULNERABLE = EventFactory.createEventResult(IsInvulnerable.class);
 
     interface EntityHurtPlayer {
         EventResult onEntityHurtPlayer(ServerPlayer serverPlayer, DamageSource damageSource, MutableFloat damage);
@@ -145,5 +159,36 @@ public interface PlayerEvent {
 
     interface PlayerClone {
         void onPlayerClone(ServerPlayer oldPlayer, ServerPlayer newPlayer, boolean wasDeath);
+    }
+
+    interface OpenMenu {
+        void onOpenMenu(ServerPlayer player, MenuProvider provider);
+    }
+
+    interface CloseContainer {
+        void onCloseContainer(ServerPlayer player);
+    }
+
+    interface SaveData {
+        void onSaveData(ServerPlayer player, ValueOutput output);
+    }
+
+    interface LoadData {
+        void onLoadData(ServerPlayer player, ValueInput input);
+    }
+
+    interface GetDisplayName {
+        void onGetDisplayName(Player player, MutableObject<Component> displayName);
+    }
+
+    interface GetTabListName {
+        void onGetTabListName(ServerPlayer player, MutableObject<Component> displayName);
+    }
+
+    interface IsInvulnerable {
+        /**
+         * Return {@link EventResult#INTERRUPT_TRUE} to force invulnerability, otherwise {@link EventResult#PASS}.
+         */
+        EventResult isInvulnerable(ServerPlayer player, ServerLevel level, DamageSource source);
     }
 }

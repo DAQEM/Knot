@@ -1,7 +1,9 @@
 package com.daqem.knot.api.platform;
 
 import net.minecraft.SharedConstants;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -70,6 +72,15 @@ public interface PlatformInfo {
      * Gets the path to the current instance's "mods" folder.
      */
     Path getModsFolder();
+
+    /**
+     * Opens a classpath resource stream in a platform-safe way across Fabric and NeoForge.
+     *
+     * @param path Resource path (e.g. "/assets/minecraft/lang/en_us.json").
+     * @return An InputStream if the resource exists, or null otherwise.
+     */
+    @Nullable
+    InputStream openResource(String path);
 
     /**
      * @return The current Minecraft version string (e.g. "1.21.11").
