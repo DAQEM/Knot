@@ -3,6 +3,7 @@
   "package": "com.daqem.knot.fabric.events.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "client.FishingHookRendererMixin",
     "client.GuiGraphicsMixin"
   ],
   "mixins": [
