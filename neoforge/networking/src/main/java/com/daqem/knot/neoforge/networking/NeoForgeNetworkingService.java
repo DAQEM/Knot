@@ -37,14 +37,14 @@ public class NeoForgeNetworkingService implements NetworkingService {
     @Override
     public <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Supplier<BiConsumer<T, ServerboundContext>> handler) {
         PENDING_REGISTRATIONS.add(event ->
-                event.registrar(type.id().getNamespace()).playToServer(type, codec, (payload, context) ->
+                event.registrar(type.id().getNamespace()).optional().playToServer(type, codec, (payload, context) ->
                         context.enqueueWork(() -> handler.get().accept(payload, () -> (ServerPlayer) context.player()))));
     }
 
     @Override
     public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<@NotNull T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Supplier<BiConsumer<T, ClientboundContext>> handler) {
         PENDING_REGISTRATIONS.add(event ->
-                event.registrar(type.id().getNamespace()).playToClient(type, codec, (payload, context) ->
+                event.registrar(type.id().getNamespace()).optional().playToClient(type, codec, (payload, context) ->
                         context.enqueueWork(() -> ClientHandlerIsolator.handle(handler.get(), payload, context))));
     }
 

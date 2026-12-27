@@ -58,7 +58,7 @@ public final class FabricEventHooks {
         ServerLevelEvents.UNLOAD.register((server, world) ->
                 ServerLevelLifecycleEvent.SERVER_LEVEL_UNLOAD.invoker().onServerLevelUnload(world));
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) ->
-                ServerChunkEvent.LOAD.invoker().onChunkLoad(world, chunk, !generated));
+                ServerChunkEvent.LOAD.invoker().onChunkLoad(world, chunk, generated));
         ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
                 ServerChunkEvent.UNLOAD.invoker().onChunkUnload(world, chunk));
 

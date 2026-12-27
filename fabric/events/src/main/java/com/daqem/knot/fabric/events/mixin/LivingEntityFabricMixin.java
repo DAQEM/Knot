@@ -86,7 +86,7 @@ public abstract class LivingEntityFabricMixin {
     )
     private float modifyDamage(float damage) {
         if (this.knot$damage != null) {
-            return this.knot$damage.intValue();
+            return this.knot$damage.floatValue();
         }
         return damage;
     }
