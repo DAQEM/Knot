@@ -28,14 +28,16 @@ public abstract class ItemStackMixin {
             order = 900,
             cancellable = true)
     private void onHurtAndBreak(int damage, ServerLevel serverLevel, ServerPlayer serverPlayer, Consumer<Item> consumer, CallbackInfo ci) {
-        MutableInt mutableDamage = new MutableInt(damage);
-        EventResult eventResult = ItemEvent.HURT_ITEM.invoker().onHurtItem(serverPlayer, (ItemStack) (Object) this, mutableDamage);
-        if (eventResult.cancelsEvent()) {
-            ci.cancel();
-            return;
-        }
-        if (mutableDamage.getValue() != damage) {
-            this.knot$damage = mutableDamage;
+        if (serverPlayer != null) {
+            MutableInt mutableDamage = new MutableInt(damage);
+            EventResult eventResult = ItemEvent.HURT_ITEM.invoker().onHurtItem(serverPlayer, (ItemStack) (Object) this, mutableDamage);
+            if (eventResult.cancelsEvent()) {
+                ci.cancel();
+                return;
+            }
+            if (mutableDamage.getValue() != damage) {
+                this.knot$damage = mutableDamage;
+            }
         }
     }
 
@@ -64,6 +66,8 @@ public abstract class ItemStackMixin {
             )
     )
     private void knot$onItemBreak(int i, ServerPlayer serverPlayer, Consumer<Item> consumer, CallbackInfo ci) {
-        ItemEvent.ITEM_BREAK.invoker().onItemBreak(serverPlayer, (ItemStack) (Object) this);
+        if (serverPlayer != null) {
+            ItemEvent.ITEM_BREAK.invoker().onItemBreak(serverPlayer, (ItemStack) (Object) this);
+        }
     }
 }
