@@ -13,6 +13,7 @@
   "mixins": [
     "AxeItemMixin",
     "BlockBehaviourMixin",
+    "EnchantmentHelperMixin",
     "BucketItemMixin",
     "HoeItemMixin",
     "ShovelItemMixin"
