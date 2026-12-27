@@ -8,7 +8,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -66,5 +68,18 @@ public class NeoForgePlatformInfo implements PlatformInfo {
     @Override
     public Path getModsFolder() {
         return FMLPaths.MODSDIR.get().toAbsolutePath().normalize();
+    }
+
+    @Override
+    public @Nullable InputStream openResource(String path) {
+        ClassLoader cl = Thread.currentThread().getContextClassLoader();
+        InputStream stream = cl != null ? cl.getResourceAsStream(path) : null;
+        if (stream == null && path.startsWith("/") && cl != null) {
+            stream = cl.getResourceAsStream(path.substring(1));
+        }
+        if (stream == null) {
+            stream = NeoForgePlatformInfo.class.getResourceAsStream(path);
+        }
+        return stream;
     }
 }

@@ -10,7 +10,6 @@
     "BlockBehaviourMixin",
     "BlockItemMixin",
     "BucketItemMixin",
-    "CommandsMixin",
     "HoeItemMixin",
     "ItemStackMixin",
     "LivingEntityFabricMixin",
