@@ -1,6 +1,7 @@
 package com.daqem.knot.forge.registry;
 
 import com.daqem.knot.forge.registry.client.*;
+import com.daqem.knot.forge.registry.command.ForgeCommandArgumentRegistry;
 import com.daqem.knot.forge.registry.creativetab.ForgeCreativeTabsRegistry;
 import com.daqem.knot.forge.registry.entity.ForgeEntityAttributesRegistry;
 import com.daqem.knot.forge.registry.fuel.ForgeFuelRegistry;
@@ -9,6 +10,7 @@ import com.daqem.knot.forge.registry.resource.ForgeReloadRegistry;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.RegistryService;
 import com.daqem.knot.registry.client.*;
+import com.daqem.knot.registry.command.CommandArgumentRegistry;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
@@ -31,6 +33,9 @@ public class ForgeRegistryService implements RegistryService {
     public static final ParticleProviderRegistry PARTICLE_PROVIDER_REGISTRY = new ForgeParticleProviderRegistry();
     public static final ConfigScreenRegistry CONFIG_SCREEN_REGISTRY = new ForgeConfigScreenRegistry();
     public static final FuelRegistry FUEL_REGISTRY = new ForgeFuelRegistry();
+    public static final CommandArgumentRegistry COMMAND_ARGUMENT_REGISTRY = new ForgeCommandArgumentRegistry();
+    public static final ItemPropertiesRegistry ITEM_PROPERTIES_REGISTRY = new ForgeItemPropertiesRegistry();
+    public static final RenderTypeRegistry RENDER_TYPE_REGISTRY = new ForgeRenderTypeRegistry();
     
     @Override
     public Registrar getRegistrar() {
@@ -100,5 +105,20 @@ public class ForgeRegistryService implements RegistryService {
     @Override
     public FuelRegistry getFuelRegistry() {
         return FUEL_REGISTRY;
+    }
+
+    @Override
+    public CommandArgumentRegistry getCommandArgumentRegistry() {
+        return COMMAND_ARGUMENT_REGISTRY;
+    }
+
+    @Override
+    public ItemPropertiesRegistry getItemPropertiesRegistry() {
+        return ITEM_PROPERTIES_REGISTRY;
+    }
+
+    @Override
+    public RenderTypeRegistry getRenderTypeRegistry() {
+        return RENDER_TYPE_REGISTRY;
     }
 }

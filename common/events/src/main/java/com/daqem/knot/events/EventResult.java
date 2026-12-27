@@ -21,4 +21,12 @@ public enum EventResult {
     public boolean cancelsEvent() {
         return Boolean.FALSE.equals(value);
     }
+
+    public boolean isTrue() {
+        return Boolean.TRUE.equals(value);
+    }
+
+    public boolean isFalse() {
+        return Boolean.FALSE.equals(value);
+    }
 }

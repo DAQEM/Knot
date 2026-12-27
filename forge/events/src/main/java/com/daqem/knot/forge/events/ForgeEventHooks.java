@@ -231,8 +231,15 @@ public class ForgeEventHooks {
                 );
                 if (result1.cancelsEvent()) {
                     event.setCanceled(true);
+                    return;
                 }
             }
+            BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(
+                    (Level) event.getLevel(),
+                    event.getPos(),
+                    event.getState(),
+                    event.getEntity()
+            );
         }
     }
 }

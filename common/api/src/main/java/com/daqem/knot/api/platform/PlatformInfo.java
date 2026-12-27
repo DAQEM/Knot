@@ -1,7 +1,11 @@
 package com.daqem.knot.api.platform;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.SharedConstants;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -17,6 +21,10 @@ public interface PlatformInfo {
      * @return The current platform (e.g., FABRIC or FORGE).
      */
     KnotPlatform getPlatform();
+
+    default ItemStack mixPotion(ItemStack ingredient, ItemStack potion) {
+        return PotionBrewing.mix(ingredient, potion);
+    }
 
     /**
      * Checks if a mod with the given mod ID is currently loaded.
@@ -70,6 +78,11 @@ public interface PlatformInfo {
      * Gets the path to the current instance's "mods" folder.
      */
     Path getModsFolder();
+
+    /**
+     * Opens a resource bundled inside a mod's jar or resources directory.
+     */
+    Optional<InputStream> openResource(String modId, String resourcePath) throws IOException;
 
     /**
      * @return The current Minecraft version string (e.g. "1.20.1").
