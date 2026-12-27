@@ -8,8 +8,10 @@ import com.daqem.knot.events.common.entity.EntityEvent;
 import com.daqem.knot.events.common.entity.player.AdvancementEvent;
 import com.daqem.knot.events.common.entity.player.MovementEvent;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.daqem.knot.events.common.item.EnchantmentEvent;
 import com.daqem.knot.events.common.item.ItemEvent;
 import com.daqem.knot.events.common.loot.LootEvent;
+import com.daqem.knot.events.common.menu.MenuEvent;
 import com.daqem.knot.events.server.*;
 
 public interface EventsService {
@@ -17,6 +19,7 @@ public interface EventsService {
     interface Block {
         Event<BlockEvent.BreakBlock> BREAK_BLOCK = BlockEvent.BREAK_BLOCK;
         Event<BlockEvent.PlaceBlock> PLACE_BLOCK = BlockEvent.PLACE_BLOCK;
+        Event<BlockEvent.PlaceBlockPost> PLACE_BLOCK_POST = BlockEvent.PLACE_BLOCK_POST;
         Event<BlockEvent.RightClickBlock> RIGHT_CLICK_BLOCK = BlockEvent.RIGHT_CLICK_BLOCK;
         Event<BlockEvent.PlantCrop> PLANT_CROP = BlockEvent.PLANT_CROP;
         Event<BlockEvent.HarvestCrop> HARVEST_CROP = BlockEvent.HARVEST_CROP;
@@ -28,6 +31,12 @@ public interface EventsService {
     }
 
     interface Player {
+        Event<PlayerEvent.Create> CREATE = PlayerEvent.CREATE;
+        Event<PlayerEvent.TabListName> TAB_LIST_NAME = PlayerEvent.TAB_LIST_NAME;
+        Event<PlayerEvent.DisplayName> DISPLAY_NAME = PlayerEvent.DISPLAY_NAME;
+        Event<PlayerEvent.DropPost> DROP_POST = PlayerEvent.DROP_POST;
+        Event<PlayerEvent.CloseContainer> CLOSE_CONTAINER = PlayerEvent.CLOSE_CONTAINER;
+        Event<PlayerEvent.OpenMenu> OPEN_MENU = PlayerEvent.OPEN_MENU;
         Event<PlayerEvent.EntityHurtPlayer> ENTITY_HURT_PLAYER = PlayerEvent.ENTITY_HURT_PLAYER;
         Event<PlayerEvent.PlayerHurtPlayer> PLAYER_HURT_PLAYER = PlayerEvent.PLAYER_HURT_PLAYER;
         Event<PlayerEvent.ShootProjectile> SHOOT_PROJECTILE = PlayerEvent.SHOOT_PROJECTILE;
@@ -51,6 +60,9 @@ public interface EventsService {
         Event<PlayerEvent.PlayerQuit> PLAYER_QUIT = PlayerEvent.PLAYER_QUIT;
         Event<PlayerEvent.PlayerRespawn> PLAYER_RESPAWN = PlayerEvent.PLAYER_RESPAWN;
         Event<PlayerEvent.PlayerClone> PLAYER_CLONE = PlayerEvent.PLAYER_CLONE;
+        Event<PlayerEvent.SaveData> SAVE_DATA = PlayerEvent.SAVE_DATA;
+        Event<PlayerEvent.LoadData> LOAD_DATA = PlayerEvent.LOAD_DATA;
+        Event<PlayerEvent.IsInvulnerableTo> IS_INVULNERABLE_TO = PlayerEvent.IS_INVULNERABLE_TO;
     }
 
     interface Item {
@@ -63,6 +75,24 @@ public interface EventsService {
         Event<ItemEvent.FillBucket> FILL_BUCKET = ItemEvent.FILL_BUCKET;
         Event<ItemEvent.EmptyBucket> EMPTY_BUCKET = ItemEvent.EMPTY_BUCKET;
         Event<ItemEvent.ItemBreak> ITEM_BREAK = ItemEvent.ITEM_BREAK;
+        Event<ItemEvent.UseItemPost> USE_ITEM_POST = ItemEvent.USE_ITEM_POST;
+        Event<ItemEvent.SmithingAssemble> SMITHING_ASSEMBLE = ItemEvent.SMITHING_ASSEMBLE;
+    }
+
+    interface Enchantment {
+        Event<EnchantmentEvent.CanEnchant> CAN_ENCHANT = EnchantmentEvent.CAN_ENCHANT;
+        Event<EnchantmentEvent.IsSupportedItem> IS_SUPPORTED_ITEM = EnchantmentEvent.IS_SUPPORTED_ITEM;
+    }
+
+    interface Menu {
+        Event<MenuEvent.CraftingResult> CRAFTING_RESULT = MenuEvent.CRAFTING_RESULT;
+        Event<MenuEvent.EnchantmentSlotsChanged> ENCHANTMENT_SLOTS_CHANGED = MenuEvent.ENCHANTMENT_SLOTS_CHANGED;
+        Event<MenuEvent.EnchantmentClick> ENCHANTMENT_CLICK = MenuEvent.ENCHANTMENT_CLICK;
+        Event<MenuEvent.GrindstoneSlotsChanged> GRINDSTONE_SLOTS_CHANGED = MenuEvent.GRINDSTONE_SLOTS_CHANGED;
+        Event<MenuEvent.GrindstoneResult> GRINDSTONE_RESULT = MenuEvent.GRINDSTONE_RESULT;
+        Event<MenuEvent.AnvilResult> ANVIL_RESULT = MenuEvent.ANVIL_RESULT;
+        Event<MenuEvent.SmithingResult> SMITHING_RESULT = MenuEvent.SMITHING_RESULT;
+        Event<MenuEvent.ItemCombinerSlotsChanged> ITEM_COMBINER_SLOTS_CHANGED = MenuEvent.ITEM_COMBINER_SLOTS_CHANGED;
     }
 
     interface Entity {
@@ -75,6 +105,11 @@ public interface EventsService {
         Event<EntityEvent.TradeWithVillager> TRADE_WITH_VILLAGER = EntityEvent.TRADE_WITH_VILLAGER;
         Event<EntityEvent.EnterSection> ENTER_SECTION = EntityEvent.ENTER_SECTION;
         Event<EntityEvent.Add> ADD = EntityEvent.ADD;
+        Event<EntityEvent.EndermanPlaceBlock> ENDERMAN_PLACE_BLOCK = EntityEvent.ENDERMAN_PLACE_BLOCK;
+        Event<EntityEvent.EndermanPickupBlock> ENDERMAN_PICKUP_BLOCK = EntityEvent.ENDERMAN_PICKUP_BLOCK;
+        Event<EntityEvent.ArmorStandInteract> ARMOR_STAND_INTERACT = EntityEvent.ARMOR_STAND_INTERACT;
+        Event<EntityEvent.ArmorStandInteractPost> ARMOR_STAND_INTERACT_POST = EntityEvent.ARMOR_STAND_INTERACT_POST;
+        Event<EntityEvent.ProjectileShoot> PROJECTILE_SHOOT = EntityEvent.PROJECTILE_SHOOT;
     }
 
     interface Client {
@@ -120,6 +155,8 @@ public interface EventsService {
         Event<ClientPlayerEvent.Quit> PLAYER_QUIT = ClientPlayerEvent.QUIT;
         Event<ClientPlayerEvent.Respawn> PLAYER_RESPAWN = ClientPlayerEvent.RESPAWN;
         Event<ClientCommandEvent.Register> COMMAND_REGISTER = ClientCommandEvent.REGISTER;
+        Event<ClientLanguageEvent.LoadTranslations> LANGUAGE_LOAD_TRANSLATIONS = ClientLanguageEvent.LOAD_TRANSLATIONS;
+        Event<ClientLevelRenderEvent.RenderHitOutline> LEVEL_RENDER_HIT_OUTLINE = ClientLevelRenderEvent.RENDER_HIT_OUTLINE;
 
         interface Tick {
             Event<ClientTickEvent.Client> CLIENT_PRE = ClientTickEvent.CLIENT_PRE;
@@ -137,6 +174,7 @@ public interface EventsService {
     }
 
     interface Server {
+        Event<ServerRecipeEvent.ManagerCreated> RECIPE_MANAGER_CREATED = ServerRecipeEvent.RECIPE_MANAGER_CREATED;
         Event<ServerChatEvent.Decorate> CHAT_DECORATE = ServerChatEvent.DECORATE;
         Event<ServerChatEvent.Received> CHAT_RECEIVED = ServerChatEvent.RECEIVED;
         Event<ServerChunkEvent.SaveData> CHUNK_SAVE_DATA = ServerChunkEvent.SAVE_DATA;
@@ -144,9 +182,15 @@ public interface EventsService {
         Event<ServerChunkEvent.Load> CHUNK_LOAD = ServerChunkEvent.LOAD;
         Event<ServerChunkEvent.Unload> CHUNK_UNLOAD = ServerChunkEvent.UNLOAD;
         Event<ServerCommandEvent.Register> COMMAND_REGISTER = ServerCommandEvent.REGISTER;
+        Event<ServerCommandEvent.Execute> COMMAND_EXECUTE = ServerCommandEvent.EXECUTE;
         Event<ServerCommandEvent.Perform> COMMAND_PERFORM = ServerCommandEvent.PERFORM;
         Event<ServerExplosionEvent.Pre> EXPLOSION_PRE = ServerExplosionEvent.PRE;
         Event<ServerExplosionEvent.Detonate> EXPLOSION_DETONATE = ServerExplosionEvent.DETONATE;
+        Event<ServerExplosionEvent.Blocks> EXPLOSION_BLOCKS = ServerExplosionEvent.BLOCKS;
+        Event<ServerLevelDataEvent.Load> LEVEL_DATA_LOAD = ServerLevelDataEvent.LOAD;
+        Event<ServerLevelDataEvent.Save> LEVEL_DATA_SAVE = ServerLevelDataEvent.SAVE;
+        Event<ServerRecipeEvent.Filter> RECIPE_FILTER = ServerRecipeEvent.FILTER;
+        Event<ServerReloadEvent.ReloadResources> RELOAD_RESOURCES = ServerReloadEvent.RELOAD_RESOURCES;
         Event<ServerLifecycleEvent.ServerBeforeStart> LIFECYCLE_BEFORE_START = ServerLifecycleEvent.BEFORE_START;
         Event<ServerLifecycleEvent.ServerStarting> LIFECYCLE_STARTING = ServerLifecycleEvent.STARTING;
         Event<ServerLifecycleEvent.ServerStarted> LIFECYCLE_STARTED = ServerLifecycleEvent.STARTED;

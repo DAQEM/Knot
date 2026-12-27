@@ -1,10 +1,15 @@
 package com.daqem.knot.events.common.entity.player;
 
+import net.minecraft.world.MenuProvider;
+import org.apache.commons.lang3.mutable.MutableObject;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.item.ItemEntity;
 import com.daqem.knot.api.world.entity.IAbstractArrow;
 import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
 import com.daqem.knot.events.EventResult;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +59,9 @@ public interface PlayerEvent {
     Event<PlayerQuit> PLAYER_QUIT = EventFactory.createLoop(PlayerQuit.class);
     Event<PlayerRespawn> PLAYER_RESPAWN = EventFactory.createLoop(PlayerRespawn.class);
     Event<PlayerClone> PLAYER_CLONE = EventFactory.createLoop(PlayerClone.class);
+    Event<SaveData> SAVE_DATA = EventFactory.createLoop(SaveData.class);
+    Event<LoadData> LOAD_DATA = EventFactory.createLoop(LoadData.class);
+    Event<IsInvulnerableTo> IS_INVULNERABLE_TO = EventFactory.createEventResult(IsInvulnerableTo.class);
 
     interface EntityHurtPlayer {
         EventResult onEntityHurtPlayer(ServerPlayer serverPlayer, DamageSource damageSource, MutableFloat damage);
@@ -145,5 +153,53 @@ public interface PlayerEvent {
 
     interface PlayerClone {
         void onPlayerClone(ServerPlayer oldPlayer, ServerPlayer newPlayer, boolean wasDeath);
+    }
+
+    interface SaveData {
+        void onSaveData(ServerPlayer player, CompoundTag compound);
+    }
+
+    interface LoadData {
+        void onLoadData(ServerPlayer player, CompoundTag compound);
+    }
+
+    interface IsInvulnerableTo {
+        EventResult onIsInvulnerableTo(ServerPlayer player, DamageSource damageSource);
+    }
+
+    Event<OpenMenu> OPEN_MENU = EventFactory.createLoop(OpenMenu.class);
+
+    interface OpenMenu {
+        void onOpenMenu(ServerPlayer player, MenuProvider provider);
+    }
+
+    Event<CloseContainer> CLOSE_CONTAINER = EventFactory.createLoop(CloseContainer.class);
+
+    interface CloseContainer {
+        void onCloseContainer(ServerPlayer player);
+    }
+
+    Event<DropPost> DROP_POST = EventFactory.createLoop(DropPost.class);
+
+    interface DropPost {
+        void onDropPost(ServerPlayer player, ItemEntity item);
+    }
+
+    Event<DisplayName> DISPLAY_NAME = EventFactory.createLoop(DisplayName.class);
+
+    interface DisplayName {
+        void onDisplayName(Player player, MutableObject<Component> name);
+    }
+
+    Event<TabListName> TAB_LIST_NAME = EventFactory.createLoop(TabListName.class);
+
+    interface TabListName {
+        void onTabListName(ServerPlayer player, MutableObject<Component> name);
+    }
+
+    Event<Create> CREATE = EventFactory.createLoop(Create.class);
+
+    interface Create {
+        void onCreate(ServerPlayer player);
     }
 }

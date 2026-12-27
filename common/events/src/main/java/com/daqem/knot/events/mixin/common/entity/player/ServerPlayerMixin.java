@@ -1,5 +1,9 @@
 package com.daqem.knot.events.mixin.common.entity.player;
 
+import net.minecraft.world.MenuProvider;
+import org.apache.commons.lang3.mutable.MutableObject;
+import net.minecraft.network.chat.Component;
+import java.util.OptionalInt;
 import com.daqem.knot.api.world.entity.MovementType;
 import com.daqem.knot.api.world.entity.player.KnotServerPlayer;
 import com.daqem.knot.events.compat.apothic_enchanting.ApothicEnchantingCompat;
@@ -11,8 +15,9 @@ import com.daqem.knot.events.common.entity.player.PlayerEvent;
 import com.daqem.knot.events.common.item.ItemEvent;
 import com.daqem.knot.events.server.ServerTickEvent;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -25,6 +30,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin extends Player implements KnotServerPlayer {
@@ -232,5 +238,54 @@ public abstract class ServerPlayerMixin extends Player implements KnotServerPlay
         if (result.cancelsEvent()) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void knot$onSaveData(CompoundTag compound, CallbackInfo ci) {
+        PlayerEvent.SAVE_DATA.invoker().onSaveData((ServerPlayer) (Object) this, compound);
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void knot$onLoadData(CompoundTag compound, CallbackInfo ci) {
+        PlayerEvent.LOAD_DATA.invoker().onLoadData((ServerPlayer) (Object) this, compound);
+    }
+
+    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    private void knot$onIsInvulnerableTo(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+        EventResult result = PlayerEvent.IS_INVULNERABLE_TO.invoker().onIsInvulnerableTo((ServerPlayer) (Object) this, source);
+        if (result.isTrue()) {
+            cir.setReturnValue(true);
+        } else if (result.isFalse()) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void knot$onCreate(CallbackInfo ci) {
+        PlayerEvent.CREATE.invoker().onCreate((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "openMenu(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;", at = @At("HEAD"))
+    private void knot$onOpenMenu(MenuProvider provider, CallbackInfoReturnable<OptionalInt> cir) {
+        PlayerEvent.OPEN_MENU.invoker().onOpenMenu((ServerPlayer) (Object) this, provider);
+    }
+
+    @Inject(method = "doCloseContainer", at = @At("HEAD"))
+    private void knot$onCloseContainer(CallbackInfo ci) {
+        PlayerEvent.CLOSE_CONTAINER.invoker().onCloseContainer((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("RETURN"))
+    private void knot$onDropPost(ItemStack stack, boolean random, boolean trace, CallbackInfoReturnable<ItemEntity> cir) {
+        if (cir.getReturnValue() != null) {
+            PlayerEvent.DROP_POST.invoker().onDropPost((ServerPlayer) (Object) this, cir.getReturnValue());
+        }
+    }
+
+    @Inject(method = "getTabListDisplayName", at = @At("RETURN"), cancellable = true)
+    private void knot$onTabListName(CallbackInfoReturnable<Component> cir) {
+        MutableObject<Component> name = new MutableObject<>(cir.getReturnValue());
+        PlayerEvent.TAB_LIST_NAME.invoker().onTabListName((ServerPlayer) (Object) this, name);
+        cir.setReturnValue(name.getValue());
     }
 }

@@ -3,6 +3,7 @@ package com.daqem.knot.events.mixin.server;
 import com.daqem.knot.events.server.CancellableExplosion;
 import com.daqem.knot.events.server.ServerExplosionEvent;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
@@ -12,6 +13,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
@@ -21,6 +24,9 @@ public abstract class ExplosionMixin implements CancellableExplosion {
     @Shadow
     @Final
     private Level level;
+
+    @Shadow
+    public abstract List<BlockPos> getToBlow();
 
     @Unique
     private boolean knot$canceled;
@@ -47,5 +53,12 @@ public abstract class ExplosionMixin implements CancellableExplosion {
             ServerExplosionEvent.DETONATE.invoker().onDetonate(this.level, (Explosion) (Object) this, original);
         }
         return original;
+    }
+
+    @Inject(method = "finalizeExplosion(Z)V", at = @At("HEAD"))
+    private void knot$onExplosionBlocks(boolean spawnParticles, CallbackInfo ci) {
+        if (!this.level.isClientSide()) {
+            ServerExplosionEvent.BLOCKS.invoker().onExplosionBlocks(this.level, (Explosion) (Object) this, this.getToBlow());
+        }
     }
 }

@@ -2,6 +2,8 @@ package com.daqem.knot.api.platform;
 
 import net.minecraft.SharedConstants;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -70,6 +72,11 @@ public interface PlatformInfo {
      * Gets the path to the current instance's "mods" folder.
      */
     Path getModsFolder();
+
+    /**
+     * Opens a resource bundled inside a mod's jar or resources directory.
+     */
+    Optional<InputStream> openResource(String modId, String resourcePath) throws IOException;
 
     /**
      * @return The current Minecraft version string (e.g. "1.21.11").

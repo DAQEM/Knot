@@ -7,6 +7,9 @@ import com.daqem.knot.api.platform.PlatformInfo;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -61,5 +64,15 @@ public class FabricPlatformInfo implements PlatformInfo {
     @Override
     public Path getModsFolder() {
         return FabricLoader.getInstance().getGameDir().resolve("mods").toAbsolutePath().normalize();
+    }
+
+    @Override
+    public Optional<InputStream> openResource(String modId, String resourcePath) throws IOException {
+        Optional<Path> path = FabricLoader.getInstance().getModContainer(modId)
+                .flatMap(container -> container.findPath(resourcePath));
+        if (path.isPresent() && Files.isRegularFile(path.get())) {
+            return Optional.of(Files.newInputStream(path.get()));
+        }
+        return Optional.empty();
     }
 }
