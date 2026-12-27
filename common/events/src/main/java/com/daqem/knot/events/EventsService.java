@@ -101,7 +101,7 @@ public interface EventsService {
         Event<ClientChatEvent.SystemMessage> CHAT_SYSTEM_MESSAGE = ClientChatEvent.SYSTEM_MESSAGE;
         Event<ClientChatEvent.OverlayMessage> CHAT_OVERLAY_MESSAGE = ClientChatEvent.OVERLAY_MESSAGE;
         Event<ClientLanguageEvent.Load> LANGUAGE_LOAD = ClientLanguageEvent.LOAD;
-        Event<ClientLevelRenderEvent.SubmitBlockOutline> LEVEL_RENDER_SUBMIT_BLOCK_OUTLINE = ClientLevelRenderEvent.SUBMIT_BLOCK_OUTLINE;
+        Event<ClientLevelRenderEvent.RenderBlockOutline> LEVEL_RENDER_BLOCK_OUTLINE = ClientLevelRenderEvent.RENDER_BLOCK_OUTLINE;
         Event<ClientHudEvent.Render> HUD_RENDER = ClientHudEvent.RENDER;
         Event<ClientHudEvent.DebugText> HUD_DEBUG_TEXT_LEFT = ClientHudEvent.DEBUG_TEXT_LEFT;
         Event<ClientHudEvent.DebugText> HUD_DEBUG_TEXT_RIGHT = ClientHudEvent.DEBUG_TEXT_RIGHT;
