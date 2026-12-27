@@ -10,6 +10,8 @@ public interface EnchantmentEvent {
 
     Event<CanEnchant> CAN_ENCHANT = EventFactory.createEventResult(CanEnchant.class);
 
+    Event<CanEnchant> CAN_APPLY_AT_TABLE = EventFactory.createEventResult(CanEnchant.class);
+
     interface CanEnchant {
         EventResult onCanEnchant(Enchantment enchantment, ItemStack stack, boolean original);
     }

@@ -80,6 +80,7 @@ public interface EventsService {
     }
 
     interface Enchantment {
+        Event<EnchantmentEvent.CanEnchant> CAN_APPLY_AT_TABLE = EnchantmentEvent.CAN_APPLY_AT_TABLE;
         Event<EnchantmentEvent.CanEnchant> CAN_ENCHANT = EnchantmentEvent.CAN_ENCHANT;
     }
 
@@ -173,6 +174,7 @@ public interface EventsService {
     }
 
     interface Server {
+        Event<ServerReloadEvent.RegistriesReady> REGISTRIES_READY = ServerReloadEvent.REGISTRIES_READY;
         Event<ServerChatEvent.Decorate> CHAT_DECORATE = ServerChatEvent.DECORATE;
         Event<ServerChatEvent.Received> CHAT_RECEIVED = ServerChatEvent.RECEIVED;
         Event<ServerChunkEvent.SaveData> CHUNK_SAVE_DATA = ServerChunkEvent.SAVE_DATA;
