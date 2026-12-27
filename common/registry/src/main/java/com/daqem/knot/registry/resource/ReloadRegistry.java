@@ -1,8 +1,11 @@
 package com.daqem.knot.registry.resource;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.function.Function;
 
 /**
  * A unified registry for registering Resource and Data pack reload listeners.
@@ -21,6 +24,15 @@ public interface ReloadRegistry {
      * @param dependencies Optional IDs of other listeners that must run *before* this one.
      */
     void registerData(@NotNull Identifier id, @NotNull PreparableReloadListener listener, @NotNull Identifier... dependencies);
+
+    /**
+     * Registers a listener factory for the **Server Data Pack** reload cycle that receives the active {@link HolderLookup.Provider}.
+     *
+     * @param id              The unique identifier for this listener.
+     * @param listenerFactory A factory invoked with the reload's {@link HolderLookup.Provider}.
+     * @param dependencies    Optional IDs of other listeners that must run *before* this one.
+     */
+    void registerData(@NotNull Identifier id, @NotNull Function<HolderLookup.Provider, PreparableReloadListener> listenerFactory, @NotNull Identifier... dependencies);
 
     /**
      * Registers a listener for the **Client Resource Pack** reload cycle.

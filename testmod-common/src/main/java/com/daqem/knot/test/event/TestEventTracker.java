@@ -276,9 +276,9 @@ public final class TestEventTracker {
             }
             return EventResult.PASS;
         });
-        Knot.Events.Server.COMMAND_PERFORM.register((resultsRef, exceptionRef) -> {
+        Knot.Events.Server.COMMAND_PERFORM.register((source, commandString, resultsRef, exceptionRef) -> {
             inc("command_perform");
-            String input = resultsRef.getValue().commandString();
+            String input = commandString;
             if (input.contains("knot_test blocked_cmd")) {
                 inc("command_blocked");
                 return EventResult.INTERRUPT_FALSE;

@@ -27,7 +27,6 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
@@ -172,19 +171,6 @@ public class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
-    public static void onCommandPerform(CommandEvent event) {
-        MutableObject<ParseBox.Result> resultsRef = new MutableObject<>(event.getParseResults());
-        MutableObject<Throwable> exceptionRef = new MutableObject<>(event.getException());
-
-        if (ServerCommandEvent.PERFORM.invoker().onPerform(resultsRef, exceptionRef).cancelsEvent()) {
-            event.setCanceled(true);
-        }
-
-        event.setParseResults(resultsRef.get());
-        event.setException(exceptionRef.get());
-    }
-
-    @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (BlockEvent.LEFT_CLICK_BLOCK.invoker().onLeftClickBlock(event.getEntity(), event.getHand(), event.getPos(), event.getFace()).cancelsEvent()) {
             event.setCanceled(true);
@@ -287,6 +273,14 @@ public class NeoForgeEventHooks {
                 if (result1.cancelsEvent()) {
                     event.setCanceled(true);
                 }
+            }
+            if (!event.isCanceled()) {
+                BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(
+                        (Level) event.getLevel(),
+                        event.getPos(),
+                        event.getState(),
+                        event.getEntity()
+                );
             }
         }
     }
