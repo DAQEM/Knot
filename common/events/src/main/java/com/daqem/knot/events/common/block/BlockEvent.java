@@ -20,6 +20,7 @@ public interface BlockEvent {
 
     Event<BreakBlock> BREAK_BLOCK = EventFactory.createEventResult(BreakBlock.class);
     Event<PlaceBlock> PLACE_BLOCK = EventFactory.createEventResult(PlaceBlock.class);
+    Event<PlaceBlockPost> PLACE_BLOCK_POST = EventFactory.createLoop(PlaceBlockPost.class);
     Event<RightClickBlock> RIGHT_CLICK_BLOCK = EventFactory.createEventResult(RightClickBlock.class);
 
     Event<PlantCrop> PLANT_CROP = EventFactory.createEventResult(PlantCrop.class);
@@ -39,6 +40,10 @@ public interface BlockEvent {
 
     interface PlaceBlock {
         EventResult onPlaceBlock(Level level, BlockPos blockPos, BlockState blockState, Entity placer);
+    }
+
+    interface PlaceBlockPost {
+        void onPlaceBlockPost(Level level, BlockPos blockPos, BlockState blockState, Entity placer);
     }
 
     interface RightClickBlock {

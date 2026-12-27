@@ -1,6 +1,7 @@
 package com.daqem.knot.fabric.registry;
 
 import com.daqem.knot.fabric.registry.client.*;
+import com.daqem.knot.fabric.registry.command.FabricCommandArgumentRegistry;
 import com.daqem.knot.fabric.registry.creativetab.FabricCreativeTabsRegistry;
 import com.daqem.knot.fabric.registry.entity.FabricEntityAttributesRegistry;
 import com.daqem.knot.fabric.registry.fuel.FabricFuelRegistry;
@@ -9,6 +10,7 @@ import com.daqem.knot.fabric.registry.resource.FabricReloadRegistry;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.RegistryService;
 import com.daqem.knot.registry.client.*;
+import com.daqem.knot.registry.command.CommandArgumentRegistry;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
@@ -31,6 +33,7 @@ public class FabricRegistryService implements RegistryService {
     public static final ParticleProviderRegistry PARTICLE_PROVIDER_REGISTRY = new FabricParticleProviderRegistry();
     public static final ConfigScreenRegistry CONFIG_SCREEN_REGISTRY = new FabricConfigScreenRegistry();
     public static final FuelRegistry FUEL_REGISTRY = new FabricFuelRegistry();
+    public static final CommandArgumentRegistry COMMAND_ARGUMENT_REGISTRY = new FabricCommandArgumentRegistry();
 
     @Override
     public Registrar getRegistrar() {
@@ -100,5 +103,10 @@ public class FabricRegistryService implements RegistryService {
     @Override
     public FuelRegistry getFuelRegistry() {
         return FUEL_REGISTRY;
+    }
+
+    @Override
+    public CommandArgumentRegistry getCommandArgumentRegistry() {
+        return COMMAND_ARGUMENT_REGISTRY;
     }
 }

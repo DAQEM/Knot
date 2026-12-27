@@ -31,6 +31,6 @@ public interface ServerCommandEvent {
          * @param exception A mutable reference to an exception, if one occurred during parsing.
          * @return EventResult.INTERRUPT to cancel command execution.
          */
-        EventResult onPerform(MutableObject<ParseResults<CommandSourceStack>> results, MutableObject<Throwable> exception);
+        EventResult onPerform(CommandSourceStack source, String commandString, MutableObject<ParseResults<CommandSourceStack>> results, MutableObject<Throwable> exception);
     }
 }

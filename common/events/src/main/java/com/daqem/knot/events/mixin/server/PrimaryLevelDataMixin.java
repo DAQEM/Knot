@@ -1,0 +1,32 @@
+package com.daqem.knot.events.mixin.server;
+
+import com.daqem.knot.events.server.ServerLevelDataEvent;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.PrimaryLevelData;
+import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.UUID;
+
+@Mixin(PrimaryLevelData.class)
+public abstract class PrimaryLevelDataMixin {
+
+    @Inject(method = "parse", at = @At("RETURN"))
+    private static <T> void knot$onParse(Dynamic<T> input, LevelSettings settings, PrimaryLevelData.SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle, CallbackInfoReturnable<PrimaryLevelData> cir) {
+        if (cir.getReturnValue() != null) {
+            ServerLevelDataEvent.LOAD.invoker().onLoad(cir.getReturnValue(), input);
+        }
+    }
+
+    @Inject(method = "setTagData", at = @At("HEAD"))
+    private void knot$onSetTagData(CompoundTag tag, @Nullable UUID singlePlayerUUID, CallbackInfo ci) {
+        ServerLevelDataEvent.SAVE.invoker().onSave((PrimaryLevelData) (Object) this, tag);
+    }
+}
