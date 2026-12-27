@@ -71,7 +71,7 @@ public abstract class MinecraftMixin extends ReentrantBlockableEventLoop<@NotNul
     }
 
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
+            method = {"disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", "clearClientLevel"},
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/Hud;onDisconnected()V",
