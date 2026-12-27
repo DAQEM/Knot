@@ -21,6 +21,7 @@ public abstract class RecipeManagerMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/Map;entrySet()Ljava/util/Set;",
+                    ordinal = 0,
                     remap = false
             )
     )

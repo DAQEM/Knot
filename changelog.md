@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.2] - 2026-12-27
+
+### Fixed
+- Fixed `ClassCastException` during recipe loading in `RecipeManagerMixin` (`#55`) that prevented worlds (including Safe Mode) from loading on Minecraft 1.20.1 by restricting the `Map#entrySet()` injection to `ordinal = 0`.
+
 ## [2.0.1] - 2026-12-19
 
 ### Fixed
