@@ -1,5 +1,7 @@
 package com.daqem.knot.events.mixin.common.entity.player;
 
+import org.apache.commons.lang3.mutable.MutableObject;
+import net.minecraft.network.chat.Component;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.EntityEvent;
 import com.daqem.knot.events.common.entity.player.MovementTracker;
@@ -56,5 +58,12 @@ public abstract class PlayerMixin extends LivingEntity {
         if (this instanceof MovementTracker tracker) {
             tracker.knot$trackMovement(movedX, movedY, movedZ);
         }
+    }
+
+    @Inject(method = "getDisplayName", at = @At("RETURN"), cancellable = true)
+    private void knot$onDisplayName(CallbackInfoReturnable<Component> cir) {
+        MutableObject<Component> name = new MutableObject<>(cir.getReturnValue());
+        PlayerEvent.DISPLAY_NAME.invoker().onDisplayName((Player) (Object) this, name);
+        cir.setReturnValue(name.getValue());
     }
 }

@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jetbrains.annotations.Nullable;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +39,19 @@ public abstract class ItemStackMixin {
         if (eventResult.cancelsEvent()) {
             cir.setReturnValue(InteractionResultHolder.fail((ItemStack) (Object) this));
         }
+    }
+
+    @ModifyExpressionValue(
+            method = "use",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/Item;use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;"
+            )
+    )
+    private InteractionResultHolder<ItemStack> knot$onUsePost(InteractionResultHolder<ItemStack> original, Level level, Player player, InteractionHand hand) {
+        MutableObject<InteractionResultHolder<ItemStack>> resultRef = new MutableObject<>(original);
+        ItemEvent.USE_ITEM_POST.invoker().onUseItemPost(level, player, hand, (ItemStack) (Object) this, resultRef);
+        return resultRef.getValue();
     }
 
     @Inject(at = @At("HEAD"), method = "finishUsingItem", cancellable = true)

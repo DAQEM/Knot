@@ -15,6 +15,13 @@ public interface ServerCommandEvent {
     Event<Register> REGISTER = EventFactory.createLoop(Register.class);
     Event<Perform> PERFORM = EventFactory.createEventResult(Perform.class);
 
+    Event<Execute> EXECUTE = EventFactory.createLoop(Execute.class);
+
+    /** Called with the original source and input before loader-specific command handling. */
+    interface Execute {
+        void onExecute(CommandSourceStack source, String command);
+    }
+
     interface Register {
         /**
          * Fired when the server registers its commands.

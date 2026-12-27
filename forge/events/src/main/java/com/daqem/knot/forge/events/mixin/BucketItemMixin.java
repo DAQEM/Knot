@@ -1,5 +1,7 @@
 package com.daqem.knot.forge.events.mixin;
 
+import com.daqem.knot.events.common.block.BlockEvent;
+import net.minecraft.world.phys.BlockHitResult;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.item.ItemEvent;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -42,5 +44,12 @@ public abstract class BucketItemMixin {
         if (result.cancelsEvent()) {
             cir.setReturnValue(InteractionResultHolder.fail(itemStack));
         }
+    }
+
+    @Inject(method = "emptyContents(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/BlockHitResult;Lnet/minecraft/world/item/ItemStack;)Z",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z",
+                    shift = At.Shift.AFTER, remap = true), remap = false)
+    private void knot$onLiquidPlaced(Player player, Level level, BlockPos pos, BlockHitResult hit, ItemStack container, CallbackInfoReturnable<Boolean> cir) {
+        BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(level, pos, level.getBlockState(pos), player);
     }
 }
