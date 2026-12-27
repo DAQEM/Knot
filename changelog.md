@@ -4,6 +4,12 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.2.2] - 2026-12-27
+
+### Fixed
+- `ItemEvent.HURT_ITEM` on Fabric now skips `null` players (matching NeoForge and `ITEM_BREAK`, #47).
+- `NeoForgeNetworkingService` now registers payload channels as `.optional()` so vanilla clients are not rejected when joining a NeoForge server running mods with optional networking (#48).
+
 ## [9.2.1] - 2026-12-20
 
 ### Fixed
