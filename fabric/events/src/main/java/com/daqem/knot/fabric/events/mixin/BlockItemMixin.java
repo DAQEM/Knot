@@ -2,6 +2,8 @@ package com.daqem.knot.fabric.events.mixin;
 
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.block.BlockEvent;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -37,5 +39,19 @@ public abstract class BlockItemMixin {
                 }
             }
         }
+    }
+
+    @ModifyExpressionValue(
+            method = "place",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/BlockItem;placeBlock(Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/world/level/block/state/BlockState;)Z"
+            )
+    )
+    private boolean knot$onPlacePost(boolean placed, @Local(ordinal = 1) BlockPlaceContext context, @Local BlockState blockState) {
+        if (placed) {
+            BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(context.getLevel(), context.getClickedPos(), blockState, context.getPlayer());
+        }
+        return placed;
     }
 }

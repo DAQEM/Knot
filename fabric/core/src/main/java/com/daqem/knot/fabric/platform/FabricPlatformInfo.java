@@ -6,7 +6,10 @@ import com.daqem.knot.api.platform.ModInfo;
 import com.daqem.knot.api.platform.PlatformInfo;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.locale.Language;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -61,5 +64,15 @@ public class FabricPlatformInfo implements PlatformInfo {
     @Override
     public Path getModsFolder() {
         return FabricLoader.getInstance().getGameDir().resolve("mods").toAbsolutePath().normalize();
+    }
+
+    @Override
+    public @Nullable InputStream openResource(String path) {
+        InputStream stream = Language.class.getResourceAsStream(path);
+        if (stream == null) {
+            String normalized = path.startsWith("/") ? path.substring(1) : path;
+            stream = Thread.currentThread().getContextClassLoader().getResourceAsStream(normalized);
+        }
+        return stream;
     }
 }

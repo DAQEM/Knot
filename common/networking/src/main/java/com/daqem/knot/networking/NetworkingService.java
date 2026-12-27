@@ -38,4 +38,22 @@ public interface NetworkingService {
      * Checks if the server we are currently connected to can receive this packet.
      */
     boolean canSendToServer(CustomPacketPayload.Type<?> type);
+
+    /**
+     * Sends the payload to the server only if the server supports receiving it.
+     */
+    default void sendToServerIfSupported(CustomPacketPayload payload) {
+        if (canSendToServer(payload.type())) {
+            sendToServer(payload);
+        }
+    }
+
+    /**
+     * Sends the payload to the player only if the player's client supports receiving it.
+     */
+    default void sendToPlayerIfSupported(ServerPlayer player, CustomPacketPayload payload) {
+        if (canSendToPlayer(player, payload.type())) {
+            sendToPlayer(player, payload);
+        }
+    }
 }
