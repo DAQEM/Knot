@@ -1,4 +1,4 @@
-package com.daqem.knot.fabric.events.mixin;
+package com.daqem.knot.events.mixin.server;
 
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.server.ServerCommandEvent;
@@ -19,7 +19,7 @@ public abstract class CommandsMixin {
         MutableObject<ParseResults<CommandSourceStack>> resultsRef = new MutableObject<>(command);
         MutableObject<Throwable> exceptionRef = new MutableObject<>(null);
 
-        EventResult result = ServerCommandEvent.PERFORM.invoker().onPerform(resultsRef, exceptionRef);
+        EventResult result = ServerCommandEvent.PERFORM.invoker().onPerform(command.getContext().getSource(), commandString, resultsRef, exceptionRef);
 
         if (result.cancelsEvent()) {
             ci.cancel();
