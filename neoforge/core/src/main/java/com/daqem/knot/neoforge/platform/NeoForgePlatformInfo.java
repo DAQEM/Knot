@@ -9,6 +9,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
@@ -66,5 +69,17 @@ public class NeoForgePlatformInfo implements PlatformInfo {
     @Override
     public Path getModsFolder() {
         return FMLPaths.MODSDIR.get().toAbsolutePath().normalize();
+    }
+
+    @Override
+    public Optional<InputStream> openResource(String modId, String resourcePath) throws IOException {
+        var modContainer = ModList.get().getModContainerById(modId);
+        if (modContainer.isPresent()) {
+            Path path = modContainer.get().getModInfo().getOwningFile().getFile().findResource(resourcePath.split("/"));
+            if (Files.isRegularFile(path)) {
+                return Optional.of(Files.newInputStream(path));
+            }
+        }
+        return Optional.empty();
     }
 }

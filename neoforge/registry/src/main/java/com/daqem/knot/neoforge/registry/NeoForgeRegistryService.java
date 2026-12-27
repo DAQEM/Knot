@@ -1,6 +1,7 @@
 package com.daqem.knot.neoforge.registry;
 
 import com.daqem.knot.neoforge.registry.client.*;
+import com.daqem.knot.neoforge.registry.command.NeoForgeCommandArgumentRegistry;
 import com.daqem.knot.neoforge.registry.creativetab.NeoForgeCreativeTabsRegistry;
 import com.daqem.knot.neoforge.registry.entity.NeoForgeEntityAttributesRegistry;
 import com.daqem.knot.neoforge.registry.fuel.NeoForgeFuelRegistry;
@@ -9,6 +10,7 @@ import com.daqem.knot.neoforge.registry.resource.NeoForgeReloadRegistry;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.RegistryService;
 import com.daqem.knot.registry.client.*;
+import com.daqem.knot.registry.command.CommandArgumentRegistry;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
@@ -31,6 +33,9 @@ public class NeoForgeRegistryService implements RegistryService {
     public static final ParticleProviderRegistry PARTICLE_PROVIDER_REGISTRY = new NeoForgeParticleProviderRegistry();
     public static final ConfigScreenRegistry CONFIG_SCREEN_REGISTRY = new NeoForgeConfigScreenRegistry();
     public static final FuelRegistry FUEL_REGISTRY = new NeoForgeFuelRegistry();
+    public static final CommandArgumentRegistry COMMAND_ARGUMENT_REGISTRY = new NeoForgeCommandArgumentRegistry();
+    public static final ItemPropertiesRegistry ITEM_PROPERTIES_REGISTRY = new NeoForgeItemPropertiesRegistry();
+    public static final RenderTypeRegistry RENDER_TYPE_REGISTRY = new NeoForgeRenderTypeRegistry();
     
     @Override
     public Registrar getRegistrar() {
@@ -100,5 +105,20 @@ public class NeoForgeRegistryService implements RegistryService {
     @Override
     public FuelRegistry getFuelRegistry() {
         return FUEL_REGISTRY;
+    }
+
+    @Override
+    public CommandArgumentRegistry getCommandArgumentRegistry() {
+        return COMMAND_ARGUMENT_REGISTRY;
+    }
+
+    @Override
+    public ItemPropertiesRegistry getItemPropertiesRegistry() {
+        return ITEM_PROPERTIES_REGISTRY;
+    }
+
+    @Override
+    public RenderTypeRegistry getRenderTypeRegistry() {
+        return RENDER_TYPE_REGISTRY;
     }
 }

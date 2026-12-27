@@ -38,4 +38,17 @@ public abstract class BlockItemMixin {
             }
         }
     }
+
+    @Inject(
+            method = "place",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/item/BlockItem;placeBlock(Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/world/level/block/state/BlockState;)Z",
+                    shift = At.Shift.AFTER
+            ),
+            locals = LocalCapture.CAPTURE_FAILHARD
+    )
+    private void knot$onPlacePost(BlockPlaceContext blockPlaceContext, CallbackInfoReturnable<InteractionResult> cir, BlockPlaceContext context, BlockState blockState) {
+        BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(context.getLevel(), context.getClickedPos(), blockState, context.getPlayer());
+    }
 }
