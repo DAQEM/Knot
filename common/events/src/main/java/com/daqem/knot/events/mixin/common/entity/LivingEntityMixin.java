@@ -3,13 +3,16 @@ package com.daqem.knot.events.mixin.common.entity;
 import com.daqem.knot.events.EventResult;
 import com.daqem.knot.events.common.entity.EntityEvent;
 import com.daqem.knot.events.common.entity.player.PlayerEvent;
+import com.daqem.knot.events.common.item.ItemEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -64,6 +67,13 @@ public abstract class LivingEntityMixin extends Entity {
             if (result.cancelsEvent()) {
                 ci.cancel();
             }
+        }
+    }
+
+    @Inject(method = "createItemStackToDrop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("RETURN"))
+    private void knot$onDeathDrop(ItemStack itemStack, boolean randomly, boolean thrownFromHand, CallbackInfoReturnable<ItemEntity> cir) {
+        if (randomly && cir.getReturnValue() != null && (Object) this instanceof ServerPlayer player) {
+            ItemEvent.PLAYER_DEATH_DROP.invoker().onPlayerDeathDrop(player, cir.getReturnValue());
         }
     }
 }

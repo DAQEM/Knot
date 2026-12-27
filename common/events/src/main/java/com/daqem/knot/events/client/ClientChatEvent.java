@@ -15,6 +15,7 @@ public interface ClientChatEvent {
     Event<Send> SEND = EventFactory.createEventResult(Send.class);
     Event<Receive> RECEIVE = EventFactory.createEventResult(Receive.class);
     Event<SystemMessage> SYSTEM_MESSAGE = EventFactory.createEventResult(SystemMessage.class);
+    Event<OverlayMessage> OVERLAY_MESSAGE = EventFactory.createEventResult(OverlayMessage.class);
 
     interface Send {
         /**
@@ -45,5 +46,15 @@ public interface ClientChatEvent {
          * @return EventResult.INTERRUPT to hide the message entirely, otherwise PASS.
          */
         EventResult onSystemMessage(MutableObject<Component> message);
+    }
+
+    interface OverlayMessage {
+        /**
+         * Fired when the client receives an overlay (actionbar) message.
+         *
+         * @param message A mutable wrapper containing the component.
+         * @return EventResult.INTERRUPT_FALSE to hide the overlay message, otherwise PASS.
+         */
+        EventResult onOverlayMessage(MutableObject<Component> message);
     }
 }

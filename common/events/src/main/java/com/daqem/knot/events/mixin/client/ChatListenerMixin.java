@@ -26,6 +26,8 @@ public abstract class ChatListenerMixin {
     private final ThreadLocal<Component> knot$cancelNextChat = new ThreadLocal<>();
     @Unique
     private final ThreadLocal<Component> knot$cancelNextSystem = new ThreadLocal<>();
+    @Unique
+    private final ThreadLocal<Component> knot$cancelNextOverlay = new ThreadLocal<>();
 
     @Inject(method = "handlePlayerChatMessage", at = @At(value = "INVOKE", target = "Ljava/time/Instant;now()Ljava/time/Instant;"))
     private void knot$captureChatType(PlayerChatMessage playerChatMessage, GameProfile gameProfile, ChatType.Bound bound, CallbackInfo ci) {
@@ -80,5 +82,24 @@ public abstract class ChatListenerMixin {
             ci.cancel();
         }
         this.knot$cancelNextSystem.remove();
+    }
+
+    @ModifyVariable(method = "handleOverlay", at = @At("HEAD"), argsOnly = true)
+    private Component knot$modifyOverlayMessage(Component message) {
+        this.knot$cancelNextOverlay.remove();
+        MutableObject<Component> mutable = new MutableObject<>(message);
+        EventResult result = ClientChatEvent.OVERLAY_MESSAGE.invoker().onOverlayMessage(mutable);
+        if (result.cancelsEvent()) {
+            this.knot$cancelNextOverlay.set(mutable.get());
+        }
+        return mutable.get();
+    }
+
+    @Inject(method = "handleOverlay", at = @At("HEAD"), cancellable = true)
+    private void knot$cancelOverlayMessage(Component message, CallbackInfo ci) {
+        if (Objects.equals(this.knot$cancelNextOverlay.get(), message)) {
+            ci.cancel();
+        }
+        this.knot$cancelNextOverlay.remove();
     }
 }

@@ -1,6 +1,7 @@
 package com.daqem.knot.registry;
 
 import com.daqem.knot.registry.client.*;
+import com.daqem.knot.registry.command.CommandArgumentRegistry;
 import com.daqem.knot.registry.creativetab.CreativeTabsRegistry;
 import com.daqem.knot.registry.entity.EntityAttributesRegistry;
 import com.daqem.knot.registry.fuel.FuelRegistry;
@@ -36,4 +37,6 @@ public interface RegistryService {
     ConfigScreenRegistry getConfigScreenRegistry();
 
     FuelRegistry getFuelRegistry();
+
+    CommandArgumentRegistry getCommandArgumentRegistry();
 }
