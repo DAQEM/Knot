@@ -34,3 +34,17 @@ cases:
       - assert: { expr: "result_left.result == 1", message: "Expected 1 left notifications" }
       - server.run_command: { command: "knot_test event_count biome", save_as: result_biome }
       - assert: { expr: "result_biome.result == 2", message: "Expected 2 biome notifications" }
+  - name: offline_restart
+    steps:
+      - server.run_command: { command: "knot_data init alice", save_as: initial }
+      - assert: { expr: "initial.result == 10", message: "Online attachment and dirty world record" }
+      - client.alice.disconnect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_data offline", save_as: edited }
+      - assert: { expr: "edited.result == 17", message: "Offline update sees online value" }
+      - server.restart: {}
+      - server.run_command: { command: "knot_data read", save_as: restored }
+      - assert: { expr: "restored.result == 17", message: "World UUID and attachment survive shutdown" }
+      - client.alice.connect: {}
+      - server.run_command: { command: "knot_data read", save_as: joined }
+      - assert: { expr: "joined.result == 17", message: "Reconnect preserves offline changes" }

@@ -19,6 +19,7 @@ public class Test {
         ServerTickEvent.registerEvent();
         TestEventTracker.register();
         com.daqem.knot.test.event.ChangesProbe.register();
+        com.daqem.knot.test.event.DataProbe.register();
         TestCommands.register();
         TestPermissionCommands.register();
         TestRegistries.init();
