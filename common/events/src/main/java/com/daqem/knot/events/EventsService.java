@@ -30,7 +30,7 @@ public interface EventsService {
         Event<BlockEvent.LeftClickBlock> LEFT_CLICK_BLOCK = BlockEvent.LEFT_CLICK_BLOCK;
     }
 
-    interface Player {
+    interface Player extends com.daqem.knot.events.common.entity.player.PlayerChanges {
         Event<PlayerEvent.EntityHurtPlayer> ENTITY_HURT_PLAYER = PlayerEvent.ENTITY_HURT_PLAYER;
         Event<PlayerEvent.PlayerHurtPlayer> PLAYER_HURT_PLAYER = PlayerEvent.PLAYER_HURT_PLAYER;
         Event<PlayerEvent.ShootProjectile> SHOOT_PROJECTILE = PlayerEvent.SHOOT_PROJECTILE;

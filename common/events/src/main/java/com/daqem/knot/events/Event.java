@@ -40,6 +40,10 @@ public final class Event<T> {
         this.invoker = invokerFactory.apply(listenerArray);
     }
 
+    public boolean hasListeners() {
+        return !listeners.isEmpty();
+    }
+
     public T invoker() {
         return invoker;
     }

@@ -1,0 +1,36 @@
+name: knot_state
+topology:
+  server: true
+  clients: [alice]
+setup:
+  - server.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.world.fill: { from: [0, 3, 0], to: [12, 3, 12], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [0, 4, 0], to: [12, 10, 12] }
+  - server.player.teleport: { name: "alice", pos: [1.5, 4.0, 1.5] }
+  - server.player.clear_inventory: { name: "alice" }
+  - server.wait_ticks: { ticks: 10 }
+cases:
+  - name: player_changes
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "knot_changes alice" }
+      - server.run_command: { command: "fillbiome 8 4 8 11 7 11 minecraft:desert" }
+      - server.player.teleport: { name: "alice", pos: [8.5, 4.0, 8.5] }
+      - server.wait_ticks: { ticks: 4 }
+      - server.player.teleport: { name: "alice", pos: [1.5, 4.0, 1.5] }
+      - server.wait_ticks: { ticks: 4 }
+      - server.run_command: { command: "knot_test event_count inventory", save_as: result_inventory }
+      - assert: { expr: "result_inventory.result == 1", message: "Expected 1 inventory notifications" }
+      - server.run_command: { command: "knot_test event_count slots", save_as: result_slots }
+      - assert: { expr: "result_slots.result == 1", message: "Expected 1 slots notifications" }
+      - server.run_command: { command: "knot_test event_count experience", save_as: result_experience }
+      - assert: { expr: "result_experience.result == 1", message: "Expected 1 experience notifications" }
+      - server.run_command: { command: "knot_test event_count stat", save_as: result_stat }
+      - assert: { expr: "result_stat.result == 1", message: "Expected 1 stat notifications" }
+      - server.run_command: { command: "knot_test event_count entered", save_as: result_entered }
+      - assert: { expr: "result_entered.result == 1", message: "Expected 1 entered notifications" }
+      - server.run_command: { command: "knot_test event_count left", save_as: result_left }
+      - assert: { expr: "result_left.result == 1", message: "Expected 1 left notifications" }
+      - server.run_command: { command: "knot_test event_count biome", save_as: result_biome }
+      - assert: { expr: "result_biome.result == 2", message: "Expected 2 biome notifications" }

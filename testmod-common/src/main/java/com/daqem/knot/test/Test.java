@@ -18,6 +18,7 @@ public class Test {
         TestNetworking.init();
         ServerTickEvent.registerEvent();
         TestEventTracker.register();
+        com.daqem.knot.test.event.ChangesProbe.register();
         TestCommands.register();
         TestPermissionCommands.register();
         TestRegistries.init();

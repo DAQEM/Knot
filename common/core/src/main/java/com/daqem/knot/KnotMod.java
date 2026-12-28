@@ -14,6 +14,7 @@ public final class KnotMod {
 
     public static void init() {
         GlobalPackPaths.init();
+        PlayerChangeTracker.init();
         registerPermissionChecks();
     }
 
