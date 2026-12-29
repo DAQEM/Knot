@@ -4,7 +4,7 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [23.4.0] - 2026-12-29
 
 ### Added
 - Server inventory and XP snapshots, stat updates and biome and structure transitions.
