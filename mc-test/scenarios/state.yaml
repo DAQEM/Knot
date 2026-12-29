@@ -41,6 +41,10 @@ cases:
           call:
             server.run_command: { command: "knot_test event_count roundtrip", save_as: received }
           expr: "received.result == 1"
+  - name: transfers
+    steps:
+      - server.run_command: { command: "knot_transfer", save_as: moved }
+      - assert: { expr: "moved.result == 1", message: "Barrel extraction and cauldron transfer including rollback" }
   - name: offline_restart
     steps:
       - server.run_command: { command: "knot_data init alice", save_as: initial }

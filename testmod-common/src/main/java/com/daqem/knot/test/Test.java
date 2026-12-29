@@ -20,6 +20,7 @@ public class Test {
         TestEventTracker.register();
         com.daqem.knot.test.event.ChangesProbe.register();
         com.daqem.knot.test.event.DataProbe.register();
+        com.daqem.knot.test.event.TransferProbe.register();
         TestCommands.register();
         TestPermissionCommands.register();
         TestRegistries.init();
