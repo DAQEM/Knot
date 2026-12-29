@@ -26,6 +26,11 @@ cases:
       - assert:
           expr: "joins_initial.result >= 2"
           message: "PlayerEvent.PLAYER_JOIN must have fired for both alice and bob"
+      - server.run_command: { command: "knot_test event_count data_sync_join", save_as: syncs_initial }
+      - server.run_command: { command: "knot_test event_count data_sync_no_connection", save_as: syncs_unconnected }
+      - assert:
+          expr: "syncs_initial.result >= 2 && syncs_unconnected.result == 0"
+          message: "ServerDataSyncEvent must fire for each joining player once its play connection exists"
       # Test Knot.NETWORKING.sendToPlayers broadcast to all connected clients
       - server.run_command: { command: "knot_test client_probe all bcast1 ping:all-players", save_as: bcast_send }
       - assert:
@@ -58,6 +63,10 @@ cases:
       - assert:
           expr: "joins_after.result == joins_initial.result + 1"
           message: "Reconnecting bob must increment PlayerEvent.PLAYER_JOIN"
+      - server.run_command: { command: "knot_test event_count data_sync_join", save_as: syncs_after }
+      - assert:
+          expr: "syncs_after.result == syncs_initial.result + 1"
+          message: "Reconnecting bob must fire one join-time ServerDataSyncEvent"
 
   - name: player_hurt_player_and_entity_hurt_player
     steps:

@@ -4,6 +4,14 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- `Knot.Events.Server.DATA_SYNC` (`ServerDataSyncEvent.SYNC_PLAYER`), fired per player on join and for every online player after a resource reload, backed by Fabric `SYNC_DATA_PACK_CONTENTS` and NeoForge `OnDatapackSyncEvent`.
+
+### Fixed
+- The publish workflow attaches the Fabric and NeoForge jars from `fabric/core/build/libs` and `neoforge/core/build/libs` to the GitHub release and fails if they are missing.
+
 ## [23.4.0] - 2026-12-29
 
 ### Added

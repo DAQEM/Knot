@@ -20,6 +20,7 @@ cases:
 
   - name: data_reload_listener_runs_across_reloads
     steps:
+      - server.run_command: { command: "knot_test event_count data_sync_reload", save_as: sync_before }
       - server.run_command: { command: "knot_test reload_count", save_as: before }
       - assert:
           expr: "before.success == true && before.result >= 1 && before.output[0] contains 'resources=1'"
@@ -32,6 +33,10 @@ cases:
       - assert:
           expr: "after1.success == true && after1.result == before.result + 1 && after1.output[0] contains 'resources=1'"
           message: "Data reload listener must execute again on the first datapack reload"
+      - server.run_command: { command: "knot_test event_count data_sync_reload", save_as: sync_after1 }
+      - assert:
+          expr: "sync_after1.result == sync_before.result + 1"
+          message: "ServerDataSyncEvent must fire once for alice after a datapack reload"
       - server.datapack.reload: { save_as: reload2 }
       - assert:
           expr: "reload2.ok == true"

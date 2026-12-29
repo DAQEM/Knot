@@ -38,8 +38,22 @@ to a new block or dimension checks biome and overlapping structure pieces.
 Locations include the dimension, position, biome key and immutable set of
 structure keys. A dimension change also reports a biome transition if the keys
 match. Stationary world edits are picked up when the player next moves.
-Use the existing `PLAYER_JOIN` and `Knot.Events.Server.RELOAD_SYNC_PLAYERS`
-hooks for initial and post-reload sync.
+## Join and reload data sync
+
+Send server data to clients from `Knot.Events.Server.DATA_SYNC`. It fires once
+per player while the player joins (`joined == true`) and once per online
+player after a successful resource reload (`joined == false`). On join it runs
+during the same login as `PLAYER_JOIN`, but the order differs between loaders.
+It runs on the server thread right before tags and recipes are sent, so the
+player can already receive payloads and reloaded data is up to date.
+
+```java
+Knot.Events.Server.DATA_SYNC.register((player, joined) ->
+        Knot.NETWORKING.sendToPlayerIfSupported(player, new BookPayload(BOOK.snapshot())));
+```
+
+`RELOAD_SYNC_PLAYERS` still fires once with the whole player list after
+`PlayerList#reloadResources`.
 
 ## World data and offline players
 

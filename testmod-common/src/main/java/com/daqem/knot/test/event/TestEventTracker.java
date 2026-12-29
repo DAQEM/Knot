@@ -180,6 +180,11 @@ public final class TestEventTracker {
         });
         Knot.Events.Player.PLAYER_JOIN.register(player -> inc("player_join"));
         Knot.Events.Player.PLAYER_QUIT.register(player -> inc("player_quit"));
+        Knot.Events.Server.DATA_SYNC.register((player, joined) -> {
+            inc(joined ? "data_sync_join" : "data_sync_reload");
+            // The player must already be able to receive payloads.
+            if (player.connection == null) inc("data_sync_no_connection");
+        });
         Knot.Events.Player.PLAYER_RESPAWN.register((player, conqueredEnd) -> inc("player_respawn"));
         Knot.Events.Player.PLAYER_CLONE.register((oldPlayer, newPlayer, wasDeath) -> {
             inc("player_clone");

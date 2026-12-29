@@ -38,6 +38,9 @@ public final class FabricEventHooks {
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
                 ServerLifecycleEvent.STOPPED.invoker().onServerStopped(server));
 
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) ->
+                ServerDataSyncEvent.SYNC_PLAYER.invoker().onSyncPlayer(player, joined));
+
         // Player Connections
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             PlayerEvent.PLAYER_JOIN.invoker().onPlayerJoin(handler.player);
