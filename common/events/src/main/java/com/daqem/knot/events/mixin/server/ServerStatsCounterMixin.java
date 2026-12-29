@@ -18,7 +18,7 @@ abstract class ServerStatsCounterMixin extends StatsCounter {
 
     @Inject(method = "setValue", at = @At("HEAD"))
     private void knot$before(Player player, Stat<?> stat, int count, CallbackInfo ci) {
-        knot$previous = getValue(stat);
+        knot$previous = PlayerChanges.STAT_CHANGED.hasListeners() ? getValue(stat) : count;
     }
 
     @Inject(method = "setValue", at = @At("RETURN"))

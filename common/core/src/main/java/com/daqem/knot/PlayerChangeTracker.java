@@ -19,6 +19,7 @@ final class PlayerChangeTracker {
     static void init() {
         Map<ServerPlayer, PlayerChangeTracker> states = new IdentityHashMap<>();
         Knot.Events.Player.PLAYER_JOIN.register(player -> {
+            if (!observed()) return;
             var state = new PlayerChangeTracker();
             states.put(player, state);
             state.sample(player);
@@ -30,10 +31,22 @@ final class PlayerChangeTracker {
         Knot.Events.Player.PLAYER_QUIT.register(states::remove);
         Knot.Events.Server.LIFECYCLE_STOPPED.register(server -> states.clear());
         Knot.Events.Tick.SERVER_POST.register(server -> {
-            for (var player : server.getPlayerList().getPlayers()) {
+            if (!observed()) {
+                states.clear();
+                return;
+            }
+            // Listeners can kick or respawn another player during this pass.
+            var players = server.getPlayerList();
+            for (var player : List.copyOf(players.getPlayers())) {
+                if (players.getPlayer(player.getUUID()) != player) continue;
                 states.computeIfAbsent(player, ignored -> new PlayerChangeTracker()).sample(player);
             }
         });
+    }
+
+    private static boolean observed() {
+        return INVENTORY_CHANGED.hasListeners() || XP_CHANGED.hasListeners()
+                || BIOME_CHANGED.hasListeners() || STRUCTURE_CHANGED.hasListeners();
     }
 
     private void sample(ServerPlayer player) {
@@ -42,8 +55,11 @@ final class PlayerChangeTracker {
 
         if (XP_CHANGED.hasListeners()) {
             var previous = xp;
-            xp = new Xp(player.experienceLevel, player.experienceProgress, player.totalExperience);
-            if (previous != null && !previous.equals(xp)) XP_CHANGED.invoker().changed(player, previous, xp);
+            if (previous == null || previous.level() != player.experienceLevel
+                    || previous.progress() != player.experienceProgress || previous.total() != player.totalExperience) {
+                xp = new Xp(player.experienceLevel, player.experienceProgress, player.totalExperience);
+                if (previous != null) XP_CHANGED.invoker().changed(player, previous, xp);
+            }
         } else xp = null;
 
         if (BIOME_CHANGED.hasListeners() || STRUCTURE_CHANGED.hasListeners()) location(player);
