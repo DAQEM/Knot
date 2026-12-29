@@ -170,6 +170,7 @@ public interface EventsService {
         Event<ServerExplosionEvent.Detonate> EXPLOSION_DETONATE = ServerExplosionEvent.DETONATE;
         Event<ServerExplosionEvent.DetonateBlocks> EXPLOSION_DETONATE_BLOCKS = ServerExplosionEvent.DETONATE_BLOCKS;
         Event<ServerReloadEvent.SyncPlayers> RELOAD_SYNC_PLAYERS = ServerReloadEvent.SYNC_PLAYERS;
+        Event<ServerDataSyncEvent.SyncPlayer> DATA_SYNC = ServerDataSyncEvent.SYNC_PLAYER;
         Event<ServerRecipeEvent.Filter> RECIPE_FILTER = ServerRecipeEvent.FILTER;
         Event<ServerLevelDataEvent.Load> LEVEL_DATA_LOAD = ServerLevelDataEvent.LOAD;
         Event<ServerLevelDataEvent.Save> LEVEL_DATA_SAVE = ServerLevelDataEvent.SAVE;

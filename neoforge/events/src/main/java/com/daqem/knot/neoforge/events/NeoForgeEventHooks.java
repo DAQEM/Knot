@@ -79,6 +79,13 @@ public class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
+    public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        boolean joined = event.getPlayer() != null;
+        event.getRelevantPlayers().forEach(player ->
+                ServerDataSyncEvent.SYNC_PLAYER.invoker().onSyncPlayer(player, joined));
+    }
+
+    @SubscribeEvent
     public static void onPlayerJoin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             PlayerEvent.PLAYER_JOIN.invoker().onPlayerJoin(serverPlayer);
