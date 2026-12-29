@@ -43,6 +43,8 @@ cases:
           expr: "received.result == 1"
   - name: client_features
     steps:
+      - server.run_command: { command: "knot_twice 21", save_as: doubled }
+      - assert: { expr: "doubled.result == 42", message: "Custom argument type parses after command tree sync" }
       - server.run_command: { command: "knot_test client_probe alice features1 features" }
       - wait_until:
           timeout_ticks: 100

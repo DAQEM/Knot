@@ -16,6 +16,8 @@ import com.daqem.knot.registry.fuel.FuelRegistry;
 import com.daqem.knot.registry.menu.MenuRegistry;
 import com.daqem.knot.registry.resource.ReloadRegistry;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -164,6 +166,18 @@ public class Knot {
      */
     public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode, PermissionLevel fallbackLevel) {
         return PERMISSIONS.require(this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    /**
+     * Registers a command argument during common initialization on both peers. Return this same
+     * type from the argument's type() method. Use SerializableArgument.singletonType for stateless arguments.
+     */
+    public <A extends SerializableArgument<?>> SerializableArgument.Type<A> registerArgumentType(
+            String path, SerializableArgument.Type<A> type) {
+        var registry = createRegistry(BuiltInRegistries.COMMAND_ARGUMENT_TYPE);
+        registry.register(path, () -> type);
+        registry.register();
+        return type;
     }
 
     public <T> Registry<T> createRegistry(net.minecraft.core.Registry<T> registry) {
