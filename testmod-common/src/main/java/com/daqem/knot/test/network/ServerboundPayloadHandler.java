@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 public final class ServerboundPayloadHandler {
 
     public static void handle(@NotNull ServerboundPayload serverboundPayload, ServerboundContext serverboundContext) {
-//        Test.API.info("Received serverbound payload with data: {}", serverboundPayload.data());
+        if (serverboundPayload.data().equals(TestNetworking.LARGE)) com.daqem.knot.test.event.TestEventTracker.inc("roundtrip");
     }
 
     private ServerboundPayloadHandler() {}

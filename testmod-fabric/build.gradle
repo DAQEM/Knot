@@ -3,7 +3,11 @@ plugins {
     id 'net.fabricmc.fabric-loom'
 }
 
+def viewer = providers.gradleProperty('testViewer').getOrElse('jei')
+
 configurations {
+    // REI 26.4.827 references LocalPlayer from its dedicated-server plugin.
+    clientViewer { canBeConsumed = false }
     moduleJava { canBeResolved = true }
     moduleResources { canBeResolved = true }
 }
@@ -22,7 +26,15 @@ dependencies {
     moduleJava project(path: ':testmod-common', configuration: 'moduleJava')
     moduleResources project(path: ':testmod-common', configuration: 'moduleResources')
 
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    if (viewer == 'jei') {
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    } else if (viewer == 'rei') {
+        clientViewer("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}") { transitive = false }
+        clientViewer("me.shedaniel.cloth:cloth-config-fabric:26.4.173") { transitive = false }
+        clientViewer("dev.architectury:architectury-fabric:23.2.3") { transitive = false }
+    } else if (viewer != 'none') {
+        throw new GradleException("Unknown testViewer: $viewer")
+    }
 }
 
 tasks.named('compileJava', JavaCompile) {
@@ -53,6 +65,7 @@ loom {
     runs {
         client {
             client()
+            property 'knot.test.viewer', viewer
             setConfigName('Fabric Test Client')
             ideConfigGenerated(true)
             runDir('runs/client')
@@ -74,4 +87,8 @@ sourceSets.configureEach {
     [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
         configurations.named("$variant") { attributes { attribute(loaderAttribute, 'fabric') } }
     }
+}
+
+tasks.named('runClient') {
+    classpath(configurations.clientViewer)
 }

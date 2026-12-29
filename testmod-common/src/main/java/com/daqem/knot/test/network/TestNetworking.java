@@ -3,6 +3,7 @@ package com.daqem.knot.test.network;
 import com.daqem.knot.Knot;
 
 public interface TestNetworking {
+    String LARGE = "split:" + "0123456789".repeat(120000);
 
     static void init() {
         Knot.NETWORKING.registerClientbound(ClientboundPayload.TYPE, ClientboundPayload.CODEC, () -> ClientboundPayloadHandler::handle);

@@ -15,6 +15,8 @@
   "icon": "icon.png",
   "environment": "*",
   "entrypoints": {
+    "jei_mod_plugin": ["com.daqem.knot.client.viewer.KnotJeiPlugin"],
+    "rei_client": ["com.daqem.knot.client.viewer.KnotReiPlugin"],
     "main": [
       "com.daqem.knot.fabric.FabricKnotMod"
     ],

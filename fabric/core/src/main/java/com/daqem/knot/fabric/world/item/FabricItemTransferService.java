@@ -35,4 +35,17 @@ public class FabricItemTransferService implements ItemTransferService {
             }
         }
     }
+
+    @Override
+    public ItemStack extractItem(Level level, BlockPos pos, Direction side, ItemStack request, boolean simulate) {
+        if (request.isEmpty() || level.isClientSide() || !level.hasChunkAt(pos)) return ItemStack.EMPTY;
+        var storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return ItemStack.EMPTY;
+        try (var tx = Transaction.openOuter()) {
+            int count = Math.toIntExact(storage.extract(ItemVariant.of(request), request.getCount(), tx));
+            if (count == 0) return ItemStack.EMPTY;
+            if (!simulate) tx.commit();
+            return request.copyWithCount(count);
+        }
+    }
 }

@@ -1,0 +1,77 @@
+name: knot_state
+topology:
+  server: true
+  clients: [alice]
+setup:
+  - server.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.world.fill: { from: [0, 3, 0], to: [12, 3, 12], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [0, 4, 0], to: [12, 10, 12] }
+  - server.player.teleport: { name: "alice", pos: [1.5, 4.0, 1.5] }
+  - server.player.clear_inventory: { name: "alice" }
+  - server.wait_ticks: { ticks: 10 }
+cases:
+  - name: player_changes
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "knot_changes alice" }
+      - server.run_command: { command: "fillbiome 8 4 8 11 7 11 minecraft:desert" }
+      - server.player.teleport: { name: "alice", pos: [8.5, 4.0, 8.5] }
+      - server.wait_ticks: { ticks: 4 }
+      - server.player.teleport: { name: "alice", pos: [1.5, 4.0, 1.5] }
+      - server.wait_ticks: { ticks: 4 }
+      - server.run_command: { command: "knot_test event_count inventory", save_as: result_inventory }
+      - assert: { expr: "result_inventory.result == 1", message: "Expected 1 inventory notifications" }
+      - server.run_command: { command: "knot_test event_count slots", save_as: result_slots }
+      - assert: { expr: "result_slots.result == 1", message: "Expected 1 slots notifications" }
+      - server.run_command: { command: "knot_test event_count experience", save_as: result_experience }
+      - assert: { expr: "result_experience.result == 1", message: "Expected 1 experience notifications" }
+      - server.run_command: { command: "knot_test event_count stat", save_as: result_stat }
+      - assert: { expr: "result_stat.result == 1", message: "Expected 1 stat notifications" }
+      - server.run_command: { command: "knot_test event_count entered", save_as: result_entered }
+      - assert: { expr: "result_entered.result == 1", message: "Expected 1 entered notifications" }
+      - server.run_command: { command: "knot_test event_count left", save_as: result_left }
+      - assert: { expr: "result_left.result == 1", message: "Expected 1 left notifications" }
+      - server.run_command: { command: "knot_test event_count biome", save_as: result_biome }
+      - assert: { expr: "result_biome.result == 2", message: "Expected 2 biome notifications" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count roundtrip", save_as: received }
+          expr: "received.result == 1"
+  - name: client_features
+    steps:
+      - server.wait_ticks: { ticks: 30 }
+      - server.run_command: { command: "knot_twice 21", save_as: doubled }
+      - assert: { expr: "doubled.result == 42", message: "Custom argument type parses after command tree sync" }
+      - server.run_command: { command: "knot_test client_probe alice features1 features" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result features1", save_as: features }
+          expr: "features.result == 1"
+      - assert: { expr: "features.output[0] contains 'integration=true ordered=true categories=1 toast=true'", message: "Client HUD ordering, key category and toast" }
+  - name: transfers
+    steps:
+      - server.run_command: { command: "knot_transfer", save_as: moved }
+      - assert: { expr: "moved.result == 1", message: "Barrel extraction and cauldron transfer including rollback" }
+  - name: offline_restart
+    steps:
+      - server.run_command: { command: "knot_data init alice", save_as: initial }
+      - assert: { expr: "initial.result == 10", message: "Online attachment and dirty world record" }
+      - server.run_command: { command: "kick alice" }
+      - server.wait_ticks: { ticks: 10 }
+      - client.alice.disconnect: {}
+      - server.wait_ticks: { ticks: 10 }
+      - server.run_command: { command: "knot_data offline", save_as: edited }
+      - assert: { expr: "edited.result == 17", message: "Offline update sees online value" }
+      - server.restart: {}
+      - server.run_command: { command: "knot_data read", save_as: restored }
+      - assert: { expr: "restored.result == 18", message: "World UUID and stopping callback update survive shutdown" }
+      - client.alice.connect: {}
+      - server.run_command: { command: "knot_data read", save_as: joined }
+      - assert: { expr: "joined.result == 18", message: "Reconnect preserves offline changes" }

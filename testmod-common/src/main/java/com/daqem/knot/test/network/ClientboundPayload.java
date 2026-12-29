@@ -15,7 +15,7 @@ public record ClientboundPayload(String data) implements CustomPacketPayload {
     // 2. The Codec that tells Minecraft how to write and read this record over the network.
     // StreamCodec.composite automatically handles the encoding/decoding in the exact order you provide.
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, ClientboundPayload::data,
+            ByteBufCodecs.stringUtf8(1500000), ClientboundPayload::data,
             ClientboundPayload::new
     );
 

@@ -60,6 +60,7 @@
     "server.DedicatedServerMixin",
     "server.LightningBoltMixin",
     "server.PlayerListMixin",
+    "server.ServerStatsCounterMixin",
     "server.PrimaryLevelDataMixin",
     "server.RecipeMapMixin",
     "server.SerializableChunkDataMixin",

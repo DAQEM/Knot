@@ -43,6 +43,7 @@ public final class ClientProbeClientHandler {
     }
 
     private static String evaluate(Minecraft mc, String action) {
+        if (action.equals("features")) return com.daqem.knot.test.client.ClientFeatures.probe();
         if (action.startsWith("ping:")) {
             String echo = action.substring("ping:".length());
             boolean canSend = Knot.NETWORKING.canSendToServer(ClientProbeResponsePayload.TYPE);

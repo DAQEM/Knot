@@ -2,8 +2,10 @@ package com.daqem.knot;
 
 import com.daqem.knot.api.world.entity.player.FakePlayerService;
 import com.daqem.knot.api.world.item.ItemTransferService;
+import com.daqem.knot.api.world.fluid.FluidTransferService;
 import com.daqem.knot.events.EventsService;
 import com.daqem.knot.networking.NetworkingService;
+import com.daqem.knot.networking.SplitNetworking;
 import com.daqem.knot.permissions.PermissionsService;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.Registry;
@@ -14,6 +16,8 @@ import com.daqem.knot.registry.fuel.FuelRegistry;
 import com.daqem.knot.registry.menu.MenuRegistry;
 import com.daqem.knot.registry.resource.ReloadRegistry;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -45,7 +49,8 @@ public class Knot {
     public interface Events extends EventsService {
     }
 
-    public static final NetworkingService NETWORKING = SERVICES.getNetworking();
+    static final SplitNetworking TRANSPORT = new SplitNetworking(SERVICES.getNetworking());
+    public static final NetworkingService NETWORKING = TRANSPORT;
     public static final Registrar REGISTRAR = SERVICES.getRegistry().getRegistrar();
     public static final MenuRegistry MENU_REGISTRY = SERVICES.getRegistry().getMenuRegistry();
     public static final CreativeTabsRegistry CREATIVE_TABS_REGISTRY = SERVICES.getRegistry().getCreativeTabsRegistry();
@@ -63,6 +68,7 @@ public class Knot {
     public static final PermissionsService PERMISSIONS = SERVICES.getPermissions();
     public static final FakePlayerService FAKE_PLAYER = SERVICES.getFakePlayer();
     public static final ItemTransferService ITEM_TRANSFER = SERVICES.getItemTransfer();
+    public static final FluidTransferService FLUID_TRANSFER = SERVICES.getFluidTransfer();
 
     private final String modId;
     public final Logger LOGGER;
@@ -160,6 +166,18 @@ public class Knot {
      */
     public <T extends PermissionSetSupplier> PermissionProviderCheck<T> requirePermission(String permissionNode, PermissionLevel fallbackLevel) {
         return PERMISSIONS.require(this.modId + "." + permissionNode, fallbackLevel);
+    }
+
+    /**
+     * Registers a command argument during common initialization on both peers. Return this same
+     * type from the argument's type() method. Use SerializableArgument.singletonType for stateless arguments.
+     */
+    public <A extends SerializableArgument<?>> SerializableArgument.Type<A> registerArgumentType(
+            String path, SerializableArgument.Type<A> type) {
+        var registry = createRegistry(BuiltInRegistries.COMMAND_ARGUMENT_TYPE);
+        registry.register(path, () -> type);
+        registry.register();
+        return type;
     }
 
     public <T> Registry<T> createRegistry(net.minecraft.core.Registry<T> registry) {

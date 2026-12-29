@@ -4,6 +4,16 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [23.4.0] - 2026-12-29
+
+### Added
+- Server inventory and XP snapshots, stat updates and biome and structure transitions.
+- Codec-backed world data and UUID-based attachments for online and offline players.
+- Automatic bounded play-packet splitting and reassembly with expiry and disconnect cleanup.
+- Sided item extraction, fluid insertion and extraction, simulation and serializable command argument registration.
+- Explicit shared key categories, ordered HUD layers and localized toast handles.
+- Optional JEI and REI recipe lookup, ghost item targets and category registration. See the [26.4 API guide](docs/questlines-platform.md).
+
 ## [23.2.14] - 2026-12-27
 
 ### Fixed

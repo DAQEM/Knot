@@ -1,6 +1,8 @@
 package com.daqem.knot.fabric;
 
 import com.daqem.knot.Services;
+import com.daqem.knot.api.world.fluid.FluidTransferService;
+import com.daqem.knot.fabric.world.fluid.FabricFluidTransferService;
 import com.daqem.knot.api.world.entity.player.FakePlayerService;
 import com.daqem.knot.api.world.item.ItemTransferService;
 import com.daqem.knot.fabric.networking.FabricNetworkingService;
@@ -43,5 +45,10 @@ public class FabricServices implements Services {
     @Override
     public ItemTransferService getItemTransfer() {
         return ITEM_TRANSFER;
+    }
+
+    @Override
+    public FluidTransferService getFluidTransfer() {
+        return new FabricFluidTransferService();
     }
 }

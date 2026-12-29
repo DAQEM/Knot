@@ -41,4 +41,17 @@ public class NeoForgeItemTransferService implements ItemTransferService {
             }
         }
     }
+
+    @Override
+    public ItemStack extractItem(Level level, BlockPos pos, Direction side, ItemStack request, boolean simulate) {
+        if (request.isEmpty() || level.isClientSide() || !level.hasChunkAt(pos)) return ItemStack.EMPTY;
+        var storage = level.getCapability(Capabilities.Item.BLOCK, pos, side);
+        if (storage == null) return ItemStack.EMPTY;
+        try (var tx = Transaction.open(null)) {
+            int count = storage.extract(ItemResource.of(request), request.getCount(), tx);
+            if (count == 0) return ItemStack.EMPTY;
+            if (!simulate) tx.commit();
+            return request.copyWithCount(count);
+        }
+    }
 }

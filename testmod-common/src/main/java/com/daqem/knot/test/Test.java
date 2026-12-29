@@ -1,6 +1,10 @@
 package com.daqem.knot.test;
 
 import com.daqem.knot.Knot;
+import com.daqem.knot.test.command.DoubleArgumentProbe;
+import com.daqem.knot.test.event.ChangesProbe;
+import com.daqem.knot.test.event.DataProbe;
+import com.daqem.knot.test.event.TransferProbe;
 import com.daqem.knot.test.command.TestCommands;
 import com.daqem.knot.test.command.TestPermissionCommands;
 import com.daqem.knot.test.event.ServerTickEvent;
@@ -18,6 +22,10 @@ public class Test {
         TestNetworking.init();
         ServerTickEvent.registerEvent();
         TestEventTracker.register();
+        ChangesProbe.register();
+        DataProbe.register();
+        TransferProbe.register();
+        DoubleArgumentProbe.register();
         TestCommands.register();
         TestPermissionCommands.register();
         TestRegistries.init();
