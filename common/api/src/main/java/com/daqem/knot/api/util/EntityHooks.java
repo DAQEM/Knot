@@ -34,6 +34,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec2;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface EntityHooks {
 
@@ -47,8 +48,11 @@ public interface EntityHooks {
      * @return A list of generated item stacks.
      */
     static List<ItemStack> generateLoot(ServerLevel level, Entity entity, Player player, ItemStack weapon) {
-        ResourceKey<LootTable> lootTableKey = entity.getType().getDefaultLootTable().get();
-        LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(lootTableKey);
+        Optional<ResourceKey<LootTable>> lootTableKey = entity.getLootTable();
+        if (lootTableKey.isEmpty()) {
+            return List.of();
+        }
+        LootTable lootTable = level.getServer().reloadableRegistries().getLootTable(lootTableKey.get());
 
         Holder<Enchantment> lootingEnchantment = level.registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT)
