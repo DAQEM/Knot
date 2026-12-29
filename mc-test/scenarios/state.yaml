@@ -41,6 +41,17 @@ cases:
           call:
             server.run_command: { command: "knot_test event_count roundtrip", save_as: received }
           expr: "received.result == 1"
+  - name: client_features
+    steps:
+      - server.run_command: { command: "knot_test client_probe alice features1 features" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result features1", save_as: features }
+          expr: "features.result == 1"
+      - assert: { expr: "features.output[0] contains 'ordered=true categories=1 toast=true'", message: "Client HUD ordering, key category and toast" }
   - name: transfers
     steps:
       - server.run_command: { command: "knot_transfer", save_as: moved }

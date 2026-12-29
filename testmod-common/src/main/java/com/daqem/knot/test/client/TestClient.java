@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.entity.PigRenderer;
 public class TestClient {
 
     public static void init() {
+        ClientFeatures.init();
         Knot.ENTITY_RENDERER_REGISTRY.register(TestEntityTypes.TEST_ENTITY, PigRenderer::new);
         Knot.SCREEN_REGISTRY.bind(TestMenus.BOX_OF_SECRETS, BoxOfSecretsScreen::new);
         Knot.SCREEN_REGISTRY.bind(TestMenus.SIMPLE_TEST, SimpleTestScreen::new);

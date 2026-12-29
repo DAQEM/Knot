@@ -1,3 +1,6 @@
 {
+  "key.category.knot_test.example": "Knot examples",
+  "key.knot_test.one": "First test action",
+  "key.knot_test.two": "Second test action",
   "subtitles.knot_test.test_sound": "Test sound plays"
 }
