@@ -58,7 +58,13 @@ final class ChunkAssembly {
         return result;
     }
 
+    void discard(Object peer, long sequence) {
+        var transfer = pending.remove(new Key(peer, sequence));
+        if (transfer != null) reserved -= transfer.length;
+    }
+
     void expire(long now) {
+        if (pending.isEmpty()) return;
         removeIf((key, transfer) -> now - transfer.started >= TIMEOUT);
     }
 

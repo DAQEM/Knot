@@ -81,8 +81,11 @@ channel and can be encoded again by the loader. A codec's own bounds still apply
 For example, use `ByteBufCodecs.byteArray(2 * 1024 * 1024)` for a two MiB
 field. Splitting cannot enlarge a field limited by its codec.
 
-Large messages require both the original channel and the direction-specific
-Knot split channel on the peer. The encoded limit is 8 MiB per message.
+Above 32,767 bytes serverbound or 1,048,576 bytes clientbound, messages require
+both the original channel and the direction-specific
+Knot split channel on the peer. Optional sends skip unsupported peers. Direct
+sends fail before transmitting any parts. The encoded limit is 8 MiB per
+message and split channel names are limited to 256 characters.
 Parts carry up to 24 KiB. Consecutive indices, channel, declared size, exact
 part lengths and the decoded end of input are checked before dispatch. Assembly
 allows two transfers per connection, 128 transfers and 64 MiB reserved per

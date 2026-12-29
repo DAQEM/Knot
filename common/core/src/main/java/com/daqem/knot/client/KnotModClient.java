@@ -14,6 +14,7 @@ public class KnotModClient {
         var transport = (com.daqem.knot.networking.SplitNetworking) Knot.NETWORKING;
         Knot.Events.Client.Tick.CLIENT_POST.register(client -> transport.clientTick());
         Knot.Events.Client.PLAYER_QUIT.register(player -> transport.clientDisconnected());
+        Knot.Events.Client.LevelLifecycle.CLIENT_LEVEL_UNLOAD.register(level -> transport.clientDisconnected());
         ItemOverrideConditionTypes.register(StoredEnchantmentCondition.ID, StoredEnchantmentCondition.CODEC);
         ItemOverrideConditionTypes.register(EnchantmentCondition.ID, EnchantmentCondition.CODEC);
         ItemOverrideConditionTypes.register(CustomNameCondition.ID, CustomNameCondition.CODEC);

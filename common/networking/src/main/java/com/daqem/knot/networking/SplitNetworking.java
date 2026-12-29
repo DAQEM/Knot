@@ -1,5 +1,7 @@
 package com.daqem.knot.networking;
 
+import com.daqem.knot.api.platform.KnotEnvironment;
+import com.daqem.knot.api.platform.Platform;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -20,8 +22,8 @@ import java.util.function.Supplier;
 /** Uses the loader's original channels for small packets and negotiated Knot channels for large ones. */
 public final class SplitNetworking implements NetworkingService {
     private final NetworkingService wire;
-    private final Direction<ServerboundContext> toServer = new Direction<>("serverbound", 32 * 1024 - 256);
-    private final Direction<ClientboundContext> toClient = new Direction<>("clientbound", 1024 * 1024 - 1024);
+    private final Direction<ServerboundContext> toServer = new Direction<>("serverbound", 32767);
+    private final Direction<ClientboundContext> toClient = new Direction<>("clientbound", 1048576);
 
     public SplitNetworking(NetworkingService wire) {
         this.wire = wire;
@@ -57,8 +59,17 @@ public final class SplitNetworking implements NetworkingService {
 
     @Override
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
+        send(player, payload, false);
+    }
+
+    @Override
+    public void sendToPlayerIfSupported(ServerPlayer player, CustomPacketPayload payload) {
+        if (canSendToPlayer(player, payload.type())) send(player, payload, true);
+    }
+
+    private void send(ServerPlayer player, CustomPacketPayload payload, boolean optional) {
         toClient.send(payload, player.registryAccess(), packet -> wire.sendToPlayer(player, packet),
-                type -> wire.canSendToPlayer(player, type));
+                type -> wire.canSendToPlayer(player, type), optional);
     }
 
     @Override
@@ -68,8 +79,12 @@ public final class SplitNetworking implements NetworkingService {
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        if (com.daqem.knot.api.platform.Platform.INFO.getEnvironment() == com.daqem.knot.api.platform.KnotEnvironment.PHYSICAL_CLIENT)
-            Client.send(this, payload);
+        if (Platform.INFO.getEnvironment() == KnotEnvironment.PHYSICAL_CLIENT) Client.send(this, payload, false);
+    }
+
+    @Override
+    public void sendToServerIfSupported(CustomPacketPayload payload) {
+        if (canSendToServer(payload.type())) Client.send(this, payload, true);
     }
 
     @Override
@@ -78,10 +93,10 @@ public final class SplitNetworking implements NetworkingService {
     public boolean canSendToServer(Type<?> type) { return wire.canSendToServer(type); }
 
     private static final class Client {
-        static void send(SplitNetworking service, CustomPacketPayload payload) {
+        static void send(SplitNetworking service, CustomPacketPayload payload, boolean optional) {
             var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
             if (connection != null) service.toServer.send(payload, connection.registryAccess(),
-                    service.wire::sendToServer, service.wire::canSendToServer);
+                    service.wire::sendToServer, service.wire::canSendToServer, optional);
         }
 
         static void receive(Direction<ClientboundContext> direction, Part part, ClientboundContext ctx) {
@@ -91,7 +106,7 @@ public final class SplitNetworking implements NetworkingService {
         }
     }
 
-    private record Part(Type<Part> type, Identifier channel, long sequence, int length, int index, byte[] bytes)
+    record Part(Type<Part> type, Identifier channel, long sequence, int length, int index, byte[] bytes)
             implements CustomPacketPayload {}
 
     private record Registration<T extends CustomPacketPayload, C>(StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
@@ -116,7 +131,7 @@ public final class SplitNetworking implements NetworkingService {
         }
     }
 
-    private static final class Direction<C> {
+    static final class Direction<C> {
         final Type<Part> type;
         final int threshold;
         final AtomicLong sequence = new AtomicLong();
@@ -144,7 +159,8 @@ public final class SplitNetworking implements NetworkingService {
                     buf.readByteArray(ChunkAssembly.PART)));
         }
 
-        void send(CustomPacketPayload payload, RegistryAccess registries, Consumer<CustomPacketPayload> send, Predicate<Type<?>> supports) {
+        void send(CustomPacketPayload payload, RegistryAccess registries, Consumer<CustomPacketPayload> send,
+                  Predicate<Type<?>> supports, boolean optional) {
             Identifier id = payload.type().id();
             var registration = registrations.get(id);
             if (registration == null) {
@@ -159,7 +175,11 @@ public final class SplitNetworking implements NetworkingService {
                     send.accept(payload);
                     return;
                 }
-                if (!supports.test(type) || !supports.test(payload.type())) throw new IllegalStateException("Unsupported large payload " + id);
+                if (!supports.test(type) || !supports.test(payload.type())) {
+                    if (optional) return;
+                    throw new IllegalStateException("Unsupported large payload " + id);
+                }
+                if (id.toString().length() > 256) throw new IllegalArgumentException("Split channel name too long");
                 long number = sequence.incrementAndGet();
                 for (int index = 0; buf.isReadable(); index++) {
                     byte[] bytes = new byte[Math.min(buf.readableBytes(), ChunkAssembly.PART)];
@@ -173,7 +193,10 @@ public final class SplitNetworking implements NetworkingService {
 
         void receive(Object peer, RegistryAccess registries, Part part, C ctx) {
             var registration = registrations.get(part.channel);
-            if (registration == null || part.length <= threshold) return;
+            if (registration == null || part.length <= threshold) {
+                assembly.discard(peer, part.sequence);
+                return;
+            }
             var bytes = assembly.accept(peer, part.sequence, part.channel.toString(), part.length, part.index, part.bytes, System.nanoTime());
             if (bytes != null) registration.dispatch(registries, bytes, ctx);
         }
