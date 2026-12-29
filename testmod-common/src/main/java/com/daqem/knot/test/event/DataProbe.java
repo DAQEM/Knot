@@ -16,6 +16,10 @@ public final class DataProbe {
     private static final PlayerAttachment<Integer> SCORE = new PlayerAttachment<>(Test.API.getId("score"), Codec.INT, () -> 0);
 
     public static void register() {
+        Knot.Events.Server.LIFECYCLE_STOPPING.register(server -> {
+            var id = OWNER.get(server);
+            if (SCORE.find(server, id).isPresent()) SCORE.update(server, id, score -> score + 1);
+        });
         Knot.Events.Server.COMMAND_REGISTER.register((dispatcher, access, environment) ->
                 dispatcher.register(Commands.literal("knot_data")
                         .then(Commands.literal("init").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {

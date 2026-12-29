@@ -7,6 +7,7 @@ import com.daqem.knot.client.viewer.RecipeViewer;
 import com.daqem.knot.events.client.HudLayers;
 import com.daqem.knot.registry.mixin.KeyCategoryAccessor;
 import com.daqem.knot.test.Test;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,8 +40,8 @@ public final class ClientFeatures {
                         Component.translatable("key.knot_test.one"), ItemStack.EMPTY, new ItemStack(Items.STICK)))));
         var id = Test.API.getId("example");
         category = Knot.KEY_MAPPING_REGISTRY.registerCategory(id);
-        Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.one", -1, category));
-        Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.two", -1, Knot.KEY_MAPPING_REGISTRY.registerCategory(id)));
+        Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.one", InputConstants.UNKNOWN.getValue(), category));
+        Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.two", InputConstants.UNKNOWN.getValue(), Knot.KEY_MAPPING_REGISTRY.registerCategory(id)));
         HudLayers.register(Test.API.getId("last"), HudLayers.Anchor.AFTER_VANILLA, 20, (g, d) -> ordered = stage == 2);
         HudLayers.register(Test.API.getId("first"), HudLayers.Anchor.BEFORE_VANILLA, 0, (g, d) -> stage = 1);
         HudLayers.register(Test.API.getId("middle"), HudLayers.Anchor.AFTER_VANILLA, 10, (g, d) -> stage = stage == 1 ? 2 : 0);

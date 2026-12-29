@@ -1,6 +1,9 @@
 package com.daqem.knot.api.data;
 
+import com.daqem.knot.api.mixin.SavedDataStorageAccessor;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.DataResult;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -22,29 +25,36 @@ public final class WorldData<T> {
     private final SavedDataType<Entry<T>> type;
 
     public WorldData(Identifier id, Codec<T> codec, Supplier<T> defaults) {
-        if (id.getNamespace().matches("\\.{1,2}") || id.getPath().matches("(^|.*/)(\\.{1,2}|)(/.*|$)"))
+        if (id.getNamespace().isBlank() || id.getNamespace().equals(".") ||
+                java.util.Arrays.stream(id.getPath().split("/", -1)).anyMatch(WorldData::invalidSegment))
             throw new IllegalArgumentException("Invalid SavedData path " + id);
         // Vanilla accepts partial results. A partial map could silently lose offline players on save.
         Codec<Entry<T>> wrapped = codec.fieldOf("value").codec().xmap(value -> new Entry<>(this, value), entry -> entry.value)
                 .mapResult(new Codec.ResultFunction<>() {
                     @Override
-                    public <A> DataResult<com.mojang.datafixers.util.Pair<Entry<T>, A>> apply(
-                            com.mojang.serialization.DynamicOps<A> ops, A input,
-                            DataResult<com.mojang.datafixers.util.Pair<Entry<T>, A>> result) {
+                    public <A> DataResult<Pair<Entry<T>, A>> apply(
+                            DynamicOps<A> ops, A input,
+                            DataResult<Pair<Entry<T>, A>> result) {
                         return result.error().isPresent() ? DataResult.error(() -> result.error().orElseThrow().message()) : result;
                     }
 
                     @Override
-                    public <A> DataResult<A> coApply(com.mojang.serialization.DynamicOps<A> ops, Entry<T> input, DataResult<A> result) {
+                    public <A> DataResult<A> coApply(DynamicOps<A> ops, Entry<T> input, DataResult<A> result) {
                         return result;
                     }
                 });
         type = new SavedDataType<>(id, () -> new Entry<>(this, defaults.get()), wrapped, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     }
 
+    private static boolean invalidSegment(String segment) {
+        return segment.isEmpty() || segment.equals(".") || segment.equals("..");
+    }
+
     private Entry<T> entry(MinecraftServer server) {
-        if (!server.isSameThread() || server.isStopped()) throw new IllegalStateException("Expected a live server thread");
+        if (!server.isSameThread()) throw new IllegalStateException("Expected the server thread");
         var storage = server.getDataStorage();
+        // Minecraft sets isStopped before firing stopping/quit callbacks and performing the final save.
+        if (((SavedDataStorageAccessor) storage).knot$isClosed()) throw new IllegalStateException("World storage closed");
         var entry = storage.get(type);
         if (entry == null) {
             // get returns null for both missing and unreadable files. Never overwrite the latter.
