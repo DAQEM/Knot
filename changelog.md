@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.3] - 2026-12-29
+
+### Fixed
+- `EntityHooks.generateLoot` now uses the entity instance's loot table (`getLootTable()`) instead of the entity type's default loot table, fixing sheep wool drops and custom entity loot tables.
+
 ## [2.1.2] - 2026-12-27
 
 ### Fixed
