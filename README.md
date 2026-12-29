@@ -27,6 +27,8 @@ dependencies {
 
 ```
 
+See the [26.4 platform guide](docs/questlines-platform.md) for server changes, persistent data, packet limits, transfers, commands and client integrations.
+
 Check out the **[Official Wiki](https://daqem.com/projects/knot)** for documentation and example templates.
 
 ## 🎮 For Players
