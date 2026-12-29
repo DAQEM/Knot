@@ -4,6 +4,7 @@ import com.daqem.knot.api.world.entity.player.FakePlayerService;
 import com.daqem.knot.api.world.item.ItemTransferService;
 import com.daqem.knot.events.EventsService;
 import com.daqem.knot.networking.NetworkingService;
+import com.daqem.knot.networking.SplitNetworking;
 import com.daqem.knot.permissions.PermissionsService;
 import com.daqem.knot.registry.Registrar;
 import com.daqem.knot.registry.Registry;
@@ -45,7 +46,8 @@ public class Knot {
     public interface Events extends EventsService {
     }
 
-    public static final NetworkingService NETWORKING = SERVICES.getNetworking();
+    static final SplitNetworking TRANSPORT = new SplitNetworking(SERVICES.getNetworking());
+    public static final NetworkingService NETWORKING = TRANSPORT;
     public static final Registrar REGISTRAR = SERVICES.getRegistry().getRegistrar();
     public static final MenuRegistry MENU_REGISTRY = SERVICES.getRegistry().getMenuRegistry();
     public static final CreativeTabsRegistry CREATIVE_TABS_REGISTRY = SERVICES.getRegistry().getCreativeTabsRegistry();

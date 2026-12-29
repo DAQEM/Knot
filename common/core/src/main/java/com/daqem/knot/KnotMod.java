@@ -15,6 +15,10 @@ public final class KnotMod {
     public static void init() {
         GlobalPackPaths.init();
         PlayerChangeTracker.init();
+        Knot.TRANSPORT.init();
+        Knot.Events.Tick.SERVER_POST.register(server -> Knot.TRANSPORT.serverTick());
+        Knot.Events.Player.PLAYER_QUIT.register(Knot.TRANSPORT::disconnected);
+        Knot.Events.Server.LIFECYCLE_STOPPED.register(server -> Knot.TRANSPORT.serverStopped());
         registerPermissionChecks();
     }
 

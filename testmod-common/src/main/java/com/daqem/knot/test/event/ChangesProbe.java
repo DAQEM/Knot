@@ -35,6 +35,8 @@ public final class ChangesProbe {
         Knot.Events.Server.COMMAND_REGISTER.register((dispatcher, access, environment) ->
                 dispatcher.register(Commands.literal("knot_changes").then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {
                     var player = EntityArgument.getPlayer(ctx, "player");
+                    Knot.NETWORKING.sendToPlayer(player, new com.daqem.knot.test.network.ClientboundPayload(
+                            com.daqem.knot.test.network.TestNetworking.LARGE));
                     player.getInventory().setItem(0, new ItemStack(Items.STONE, 2));
                     player.getInventory().getItem(0).grow(3);
                     player.getInventory().setItem(1, new ItemStack(Items.DIRT));

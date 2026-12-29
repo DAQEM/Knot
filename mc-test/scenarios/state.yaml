@@ -34,10 +34,19 @@ cases:
       - assert: { expr: "result_left.result == 1", message: "Expected 1 left notifications" }
       - server.run_command: { command: "knot_test event_count biome", save_as: result_biome }
       - assert: { expr: "result_biome.result == 2", message: "Expected 2 biome notifications" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test event_count roundtrip", save_as: received }
+          expr: "received.result == 1"
   - name: offline_restart
     steps:
       - server.run_command: { command: "knot_data init alice", save_as: initial }
       - assert: { expr: "initial.result == 10", message: "Online attachment and dirty world record" }
+      - server.run_command: { command: "kick alice" }
+      - server.wait_ticks: { ticks: 10 }
       - client.alice.disconnect: {}
       - server.wait_ticks: { ticks: 10 }
       - server.run_command: { command: "knot_data offline", save_as: edited }
