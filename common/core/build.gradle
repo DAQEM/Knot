@@ -4,6 +4,7 @@ plugins {
 }
 
 apply from: rootProject.file("gradle/scripts/maven-publishing.gradle")
+apply from: rootProject.file("gradle/scripts/viewers.gradle")
 
 neoForge {
     neoFormVersion = neo_form_version

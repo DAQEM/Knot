@@ -1,19 +1,42 @@
 package com.daqem.knot.test.client;
 
 import com.daqem.knot.Knot;
+import com.daqem.knot.api.platform.Platform;
 import com.daqem.knot.client.Toasts;
+import com.daqem.knot.client.viewer.RecipeViewer;
 import com.daqem.knot.events.client.HudLayers;
 import com.daqem.knot.registry.mixin.KeyCategoryAccessor;
 import com.daqem.knot.test.Test;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.List;
 
 public final class ClientFeatures {
     private static KeyMapping.Category category;
     private static int stage;
     private static boolean ordered;
 
+    private static final class Editor extends Screen {
+        ItemStack ghost = ItemStack.EMPTY;
+
+        Editor() {
+            super(Component.translatable("key.category.knot_test.example"));
+        }
+    }
+
     public static void init() {
+        RecipeViewer.registerGhostTargets(Editor.class, screen -> new Rect2i(80, 20, screen.width - 160, 140),
+                (screen, stack) -> List.of(new RecipeViewer.Target(new Rect2i(90, 30, 16, 16), item -> screen.ghost = item)));
+        RecipeViewer.registerCategory(new RecipeViewer.Category(Test.API.getId("example"),
+                Component.translatable("key.category.knot_test.example"), () -> new ItemStack(Items.BOOK),
+                () -> List.of(new RecipeViewer.Recipe(Test.API.getId("example_recipe"),
+                        Component.translatable("key.knot_test.one"), ItemStack.EMPTY, new ItemStack(Items.STICK)))));
         var id = Test.API.getId("example");
         category = Knot.KEY_MAPPING_REGISTRY.registerCategory(id);
         Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.one", -1, category));
@@ -27,6 +50,16 @@ public final class ClientFeatures {
         var toast = Toasts.show(Component.translatable("key.category.knot_test.example"), Component.translatable("key.knot_test.one"));
         toast.showOrUpdate(category.label(), Component.translatable("key.knot_test.two"));
         long categories = KeyCategoryAccessor.knot$categories().stream().filter(category::equals).count();
-        return "ordered=" + ordered + " categories=" + categories + " toast=" + toast.isQueuedOrVisible();
+        var screen = new Editor();
+        var stack = new ItemStack(Items.STICK);
+        RecipeViewer.targets(screen, stack).getFirst().accept(stack);
+        boolean copied = screen.ghost != stack && ItemStack.matches(screen.ghost, stack);
+        var expected = Platform.INFO.isModLoaded("jei") ? "jei" :
+                Platform.INFO.isModLoaded("roughlyenoughitems") ? "roughlyenoughitems" : "none";
+        boolean available = RecipeViewer.active().orElse("none").equals(expected);
+        boolean opened = RecipeViewer.openRecipes(stack);
+        if (opened) Minecraft.getInstance().gui.setScreen(null);
+        return "viewer=" + expected + " integration=" + (available && copied && opened == !expected.equals("none"))
+                + " ordered=" + ordered + " categories=" + categories + " toast=" + toast.isQueuedOrVisible();
     }
 }

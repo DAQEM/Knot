@@ -22,7 +22,16 @@ dependencies {
     moduleJava project(path: ':testmod-common', configuration: 'moduleJava')
     moduleResources project(path: ':testmod-common', configuration: 'moduleResources')
 
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    def viewer = providers.gradleProperty('testViewer').getOrElse('jei')
+    if (viewer == 'jei') {
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    } else if (viewer == 'rei') {
+        runtimeOnly("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}") { transitive = false }
+        runtimeOnly("me.shedaniel.cloth:cloth-config-fabric:26.4.173") { transitive = false }
+        runtimeOnly("dev.architectury:architectury-fabric:23.2.3") { transitive = false }
+    } else if (viewer != 'none') {
+        throw new GradleException("Unknown testViewer: $viewer")
+    }
 }
 
 tasks.named('compileJava', JavaCompile) {
