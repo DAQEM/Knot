@@ -28,22 +28,23 @@ public final class WorldData<T> {
         if (id.getNamespace().isBlank() || id.getNamespace().equals(".") ||
                 java.util.Arrays.stream(id.getPath().split("/", -1)).anyMatch(WorldData::invalidSegment))
             throw new IllegalArgumentException("Invalid SavedData path " + id);
-        // Vanilla accepts partial results. A partial map could silently lose offline players on save.
-        Codec<Entry<T>> wrapped = codec.fieldOf("value").codec().xmap(value -> new Entry<>(this, value), entry -> entry.value)
-                .mapResult(new Codec.ResultFunction<>() {
-                    @Override
-                    public <A> DataResult<Pair<Entry<T>, A>> apply(
-                            DynamicOps<A> ops, A input,
-                            DataResult<Pair<Entry<T>, A>> result) {
-                        return result.error().isPresent() ? DataResult.error(() -> result.error().orElseThrow().message()) : result;
-                    }
-
-                    @Override
-                    public <A> DataResult<A> coApply(DynamicOps<A> ops, Entry<T> input, DataResult<A> result) {
-                        return result;
-                    }
-                });
+        Codec<Entry<T>> wrapped = storedValue(codec).xmap(value -> new Entry<>(this, value), entry -> entry.value);
         type = new SavedDataType<>(id, () -> new Entry<>(this, defaults.get()), wrapped, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    }
+
+    // Vanilla accepts partial results. A partial map could silently lose offline players on save.
+    static <V> Codec<V> storedValue(Codec<V> codec) {
+        return codec.fieldOf("value").codec().mapResult(new Codec.ResultFunction<>() {
+            @Override
+            public <A> DataResult<Pair<V, A>> apply(DynamicOps<A> ops, A input, DataResult<Pair<V, A>> result) {
+                return result.error().isPresent() ? DataResult.error(() -> result.error().orElseThrow().message()) : result;
+            }
+
+            @Override
+            public <A> DataResult<A> coApply(DynamicOps<A> ops, V input, DataResult<A> result) {
+                return result;
+            }
+        });
     }
 
     private static boolean invalidSegment(String segment) {
