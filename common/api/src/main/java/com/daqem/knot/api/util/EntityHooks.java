@@ -14,6 +14,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,7 +40,9 @@ public interface EntityHooks {
      * @return A list of generated item stacks.
      */
     static List<ItemStack> generateLoot(ServerLevel level, Entity entity, Player player, ItemStack weapon) {
-        ResourceLocation lootTableId = entity.getType().getDefaultLootTable();
+        ResourceLocation lootTableId = entity instanceof LivingEntity livingEntity
+                ? livingEntity.getLootTable()
+                : entity.getType().getDefaultLootTable();
         LootTable lootTable = level.getServer().getLootData().getLootTable(lootTableId);
 
         int lootingLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MOB_LOOTING, weapon);
