@@ -3,7 +3,11 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+def viewer = providers.gradleProperty('testViewer').getOrElse('jei')
+
 configurations {
+    // REI 26.4.827 references LocalPlayer from its dedicated-server plugin.
+    clientViewer { canBeConsumed = false }
     moduleJava { canBeResolved = true }
     moduleResources { canBeResolved = true }
 }
@@ -24,6 +28,7 @@ neoForge {
         }
         client {
             client()
+            systemProperty('knot.test.viewer', viewer)
             gameDirectory = this.mkdir(this.file("runs/client"))
         }
         data {
@@ -58,13 +63,12 @@ dependencies {
     moduleJava project(path: ':testmod-common', configuration: 'moduleJava')
     moduleResources project(path: ':testmod-common', configuration: 'moduleResources')
 
-    def viewer = providers.gradleProperty('testViewer').getOrElse('jei')
     if (viewer == 'jei') {
         runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     } else if (viewer == 'rei') {
-        runtimeOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}") { transitive = false }
-        runtimeOnly("me.shedaniel.cloth:cloth-config-neoforge:26.4.173") { transitive = false }
-        runtimeOnly("dev.architectury:architectury-neoforge:23.2.3") { transitive = false }
+        clientViewer("me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}") { transitive = false }
+        clientViewer("me.shedaniel.cloth:cloth-config-neoforge:26.4.173") { transitive = false }
+        clientViewer("dev.architectury:architectury-neoforge:23.1.2") { transitive = false }
     } else if (viewer != 'none') {
         throw new GradleException("Unknown testViewer: $viewer")
     }
@@ -97,4 +101,8 @@ sourceSets.configureEach {
     [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
         configurations.named("$variant") { attributes { attribute(loaderAttribute, 'neoforge') } }
     }
+}
+
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient') classpath(configurations.clientViewer)
 }

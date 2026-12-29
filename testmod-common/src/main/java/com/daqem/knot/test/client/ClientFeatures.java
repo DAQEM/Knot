@@ -1,7 +1,6 @@
 package com.daqem.knot.test.client;
 
 import com.daqem.knot.Knot;
-import com.daqem.knot.api.platform.Platform;
 import com.daqem.knot.client.Toasts;
 import com.daqem.knot.client.viewer.RecipeViewer;
 import com.daqem.knot.events.client.HudLayers;
@@ -37,7 +36,7 @@ public final class ClientFeatures {
         RecipeViewer.registerCategory(new RecipeViewer.Category(Test.API.getId("example"),
                 Component.translatable("key.category.knot_test.example"), () -> new ItemStack(Items.BOOK),
                 () -> List.of(new RecipeViewer.Recipe(Test.API.getId("example_recipe"),
-                        Component.translatable("key.knot_test.one"), ItemStack.EMPTY, new ItemStack(Items.STICK)))));
+                        Component.translatable("key.knot_test.one"), ItemStack.EMPTY, new ItemStack(Items.BEDROCK)))));
         var id = Test.API.getId("example");
         category = Knot.KEY_MAPPING_REGISTRY.registerCategory(id);
         Knot.KEY_MAPPING_REGISTRY.register(new KeyMapping("key.knot_test.one", InputConstants.UNKNOWN.getValue(), category));
@@ -52,11 +51,12 @@ public final class ClientFeatures {
         toast.showOrUpdate(category.label(), Component.translatable("key.knot_test.two"));
         long categories = KeyCategoryAccessor.knot$categories().stream().filter(category::equals).count();
         var screen = new Editor();
-        var stack = new ItemStack(Items.STICK);
+        var stack = new ItemStack(Items.BEDROCK);
         RecipeViewer.targets(screen, stack).getFirst().accept(stack);
         boolean copied = screen.ghost != stack && ItemStack.matches(screen.ghost, stack);
-        var expected = Platform.INFO.isModLoaded("jei") ? "jei" :
-                Platform.INFO.isModLoaded("roughlyenoughitems") ? "roughlyenoughitems" : "none";
+        // Bedrock has no vanilla recipe. A successful lookup requires our custom category.
+        var expected = System.getProperty("knot.test.viewer", "jei");
+        if (expected.equals("rei")) expected = "roughlyenoughitems";
         boolean available = RecipeViewer.active().orElse("none").equals(expected);
         boolean opened = RecipeViewer.openRecipes(stack);
         if (opened) Minecraft.getInstance().gui.setScreen(null);

@@ -169,6 +169,11 @@ when these integrations were checked.
 Run `./gradlew --max-workers=2 test :testmod-fabric:compileJava :testmod-neoforge:compileJava`.
 For a game test use the command below, replacing `none` with `jei` or `rei`
 to exercise that viewer. JEI remains the default test mod runtime.
+The test looks up bedrock from a custom category, checks that the active adapter
+matches the requested viewer and verifies that a ghost drop copies the item.
+The REI test adds REI and its dependencies only to the client. REI 26.4.827's
+own server plugin tries to load `LocalPlayer` during recipe registration,
+so keep that viewer on the client when running a dedicated server.
 
 ```sh
 ORG_GRADLE_PROJECT_testViewer=none GRADLE_OPTS=-Dorg.gradle.workers.max=2 \
