@@ -4,6 +4,16 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [23.6.0] - 2026-12-30
+
+### Added
+- `RecipeViewer.Category#withClick`: a handler that runs on the client thread when the player left-clicks an entry's label in JEI or REI.
+- `RecipeViewer.refresh(id)` and `RecipeViewer.recipes(id)`: re-read a category's entries at runtime. JEI now gets them from a recipe manager plugin and REI from a display generator, so a refresh needs no viewer reload.
+- `ServerTranslations` and the client `SyncedTranslations`: server-owned translations sent to clients on join, after reloads and on `refresh`, added to the client language and removed again when a source empties.
+
+### Changed
+- Recipe viewer entries show their full label as a tooltip.
+
 ## [23.5.0] - 2026-12-29
 
 ### Added

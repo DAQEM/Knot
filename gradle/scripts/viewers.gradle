@@ -1,4 +1,4 @@
-// Only viewer plugins reference these types. Neither viewer is a runtime dependency of Knot.
+// Only viewer plugins and the test mod's viewer probes reference these types. Neither viewer is a runtime dependency of Knot.
 repositories {
     maven { url = 'https://maven.blamejared.com/' }
     maven { url = 'https://maven.shedaniel.me/' }
@@ -6,7 +6,7 @@ repositories {
 
 dependencies {
     compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
-    def reiApi = project.name == 'neoforge-core' ? 'neoforge' : 'api'
+    def reiApi = project.name in ['neoforge-core', 'testmod-neoforge'] ? 'neoforge' : 'api'
     compileOnly("me.shedaniel:RoughlyEnoughItems-${reiApi}:${rei_version}") { transitive = false }
     compileOnly("me.shedaniel.cloth:basic-math:0.6.1") { transitive = false }
 }

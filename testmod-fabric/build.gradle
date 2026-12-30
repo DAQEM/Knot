@@ -4,6 +4,8 @@ plugins {
 }
 
 def viewer = providers.gradleProperty('testViewer').getOrElse('jei')
+// The shared viewer probes compile against both viewer APIs.
+apply from: rootProject.file("gradle/scripts/viewers.gradle")
 
 configurations {
     // REI 26.4.827 references LocalPlayer from its dedicated-server plugin.

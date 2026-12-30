@@ -19,6 +19,7 @@ public final class KnotMod {
         Knot.Events.Tick.SERVER_POST.register(server -> Knot.TRANSPORT.serverTick());
         Knot.Events.Player.PLAYER_QUIT.register(Knot.TRANSPORT::disconnected);
         Knot.Events.Server.LIFECYCLE_STOPPED.register(server -> Knot.TRANSPORT.serverStopped());
+        com.daqem.knot.translation.ServerTranslations.init();
         registerPermissionChecks();
     }
 

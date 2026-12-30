@@ -26,6 +26,7 @@ public class Test {
         DataProbe.register();
         TransferProbe.register();
         DoubleArgumentProbe.register();
+        com.daqem.knot.test.event.TranslationProbe.register();
         TestCommands.register();
         TestPermissionCommands.register();
         TestRegistries.init();

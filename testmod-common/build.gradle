@@ -7,6 +7,9 @@ neoForge {
     neoFormVersion = neo_form_version
 }
 
+// The viewer probes drive JEI and REI through their APIs; the test runs add one viewer at runtime.
+apply from: rootProject.file("gradle/scripts/viewers.gradle")
+
 dependencies {
     compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
     compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'

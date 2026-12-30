@@ -55,6 +55,61 @@ cases:
             server.run_command: { command: "knot_test client_probe_result features1", save_as: features }
           expr: "features.result == 1"
       - assert: { expr: "features.output[0] contains 'integration=true ordered=true categories=1 toast=true'", message: "Client HUD ordering, key category and toast" }
+  - name: viewer_click_and_refresh
+    steps:
+      - server.wait_ticks: { ticks: 30 }
+      - server.run_command: { command: "knot_test client_probe alice viewer1 viewer" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result viewer1", save_as: viewer }
+          expr: "viewer.result == 1"
+      - assert: { expr: "viewer.output[0] contains 'ok=true'", message: "A refresh lists the new entry in the viewer and a label click reaches the handler" }
+      - server.run_command: { command: "knot_test client_probe alice viewer2 viewer_clicked" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result viewer2", save_as: clicked }
+          expr: "clicked.result == 1"
+      - assert: { expr: "clicked.output[0] contains 'ok=true'", message: "The click handler ran with the clicked entry" }
+  - name: server_translations
+    steps:
+      # The source's first text arrives with the join; a refresh replaces it, and an empty source removes it again.
+      - server.run_command: { command: "knot_test client_probe alice lang1 translation" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result lang1", save_as: initial }
+          expr: "initial.result == 1"
+      - assert: { expr: "initial.output[0] contains 'text=Initial'", message: "Server translations reach the client on join" }
+      - server.run_command: { command: "knot_translation Refreshed text" }
+      - server.wait_ticks: { ticks: 20 }
+      - server.run_command: { command: "knot_test client_probe alice lang2 translation" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result lang2", save_as: refreshed }
+          expr: "refreshed.result == 1"
+      - assert: { expr: "refreshed.output[0] contains 'text=Refreshed text'", message: "A refresh sends the changed source" }
+      - server.run_command: { command: "knot_translation -" }
+      - server.wait_ticks: { ticks: 20 }
+      - server.run_command: { command: "knot_test client_probe alice lang3 translation" }
+      - wait_until:
+          timeout_ticks: 100
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command: { command: "knot_test client_probe_result lang3", save_as: removed }
+          expr: "removed.result == 1"
+      - assert: { expr: "removed.output[0] contains 'text=missing'", message: "An empty source removes its translations from the client" }
   - name: transfers
     steps:
       - server.run_command: { command: "knot_transfer", save_as: moved }
