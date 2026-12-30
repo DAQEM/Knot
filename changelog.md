@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.4] - 2026-12-30
+
+### Fixed
+- Fixed a world-loading failure on Minecraft 1.20.1 when another mod changes how `RecipeManager` iterates recipes. Knot now filters the incoming recipe map directly (#55).
+
 ## [2.1.3] - 2026-12-29
 
 ### Fixed

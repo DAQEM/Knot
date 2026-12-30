@@ -24,6 +24,11 @@ cases:
       - assert:
           expr: "before.success == true && before.result >= 1 && before.output[0] contains 'resources=1'"
           message: "Data reload listener must execute on initial server startup and load test data resources"
+      - server.run_command: { command: "knot_test test_nbt_recipe", save_as: initial }
+      - assert:
+          expr: "initial.result == 1"
+          message: "The test recipe must be available on startup"
+      - server.run_command: { command: "knot_test flag filter_test_recipe true" }
       - server.datapack.reload: { save_as: reload1 }
       - assert:
           expr: "reload1.ok == true"
@@ -32,6 +37,11 @@ cases:
       - assert:
           expr: "after1.success == true && after1.result == before.result + 1 && after1.output[0] contains 'resources=1'"
           message: "Data reload listener must execute again on the first datapack reload"
+      - server.run_command: { command: "knot_test test_nbt_recipe", save_as: filtered }
+      - assert:
+          expr: "filtered.output[0] contains 'matched=false'"
+          message: "RECIPE_FILTER must exclude the test recipe on reload"
+      - server.run_command: { command: "knot_test flag filter_test_recipe false" }
       - server.datapack.reload: { save_as: reload2 }
       - assert:
           expr: "reload2.ok == true"
@@ -40,3 +50,7 @@ cases:
       - assert:
           expr: "after2.success == true && after2.result == after1.result + 1 && after2.output[0] contains 'resources=1'"
           message: "Data reload listener must continue executing on subsequent datapack reloads"
+      - server.run_command: { command: "knot_test test_nbt_recipe", save_as: restored }
+      - assert:
+          expr: "restored.result == 1"
+          message: "The next reload must restore the recipe when the filter is disabled"
