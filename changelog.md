@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.5] - 2026-12-30
+
+### Fixed
+- Fixed a world-loading crash with Apotheosis on Forge 1.20.1 (#55). The `CAN_APPLY_AT_TABLE` event now follows the enchantment check when Apotheosis moves it into its own helper.
+
 ## [2.1.4] - 2026-12-30
 
 ### Fixed
