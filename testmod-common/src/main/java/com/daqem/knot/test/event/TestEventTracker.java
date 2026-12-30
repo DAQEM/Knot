@@ -2,6 +2,7 @@ package com.daqem.knot.test.event;
 
 import com.daqem.knot.Knot;
 import com.daqem.knot.events.EventResult;
+import com.daqem.knot.test.Test;
 import com.daqem.knot.test.registry.TestItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -58,6 +59,13 @@ public final class TestEventTracker {
     }
 
     public static void register() {
+        ResourceLocation testRecipe = Test.API.getId("test_nbt_recipe");
+        Knot.Events.Server.RECIPE_FILTER.register((id, json, remover) -> {
+            if (testRecipe.equals(id) && flag("filter_test_recipe")) {
+                remover.run();
+            }
+        });
+
         // Lifecycle & Chunks & Ticks
         Knot.Events.Server.LIFECYCLE_BEFORE_START.register(s -> inc("lifecycle_before_start"));
         Knot.Events.Server.LIFECYCLE_STARTING.register(s -> inc("lifecycle_starting"));

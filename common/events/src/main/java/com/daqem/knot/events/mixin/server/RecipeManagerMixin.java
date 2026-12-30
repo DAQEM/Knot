@@ -2,36 +2,35 @@ package com.daqem.knot.events.mixin.server;
 
 import com.daqem.knot.events.server.ServerRecipeEvent;
 import com.google.gson.JsonElement;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Mixin(RecipeManager.class)
 public abstract class RecipeManagerMixin {
 
-    @ModifyExpressionValue(
+    // Other mods can replace the recipe loop, and apply also iterates a map keyed by recipe type.
+    @ModifyVariable(
             method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Ljava/util/Map;entrySet()Ljava/util/Set;",
-                    ordinal = 0,
-                    remap = false
-            )
+            at = @At("HEAD"),
+            argsOnly = true
     )
-    private Set<Map.Entry<ResourceLocation, JsonElement>> knot$onFilterRecipes(Set<Map.Entry<ResourceLocation, JsonElement>> original) {
-        Set<Map.Entry<ResourceLocation, JsonElement>> filtered = new LinkedHashSet<>(original.size());
-        for (Map.Entry<ResourceLocation, JsonElement> entry : original) {
+    private Map<ResourceLocation, JsonElement> knot$onFilterRecipes(Map<ResourceLocation, JsonElement> original) {
+        Map<ResourceLocation, JsonElement> filtered = original;
+        for (Map.Entry<ResourceLocation, JsonElement> entry : original.entrySet()) {
             AtomicBoolean removed = new AtomicBoolean(false);
             ServerRecipeEvent.FILTER.invoker().onFilter(entry.getKey(), entry.getValue(), () -> removed.set(true));
-            if (!removed.get()) {
-                filtered.add(entry);
+            if (removed.get()) {
+                if (filtered == original) {
+                    filtered = new LinkedHashMap<>(original);
+                }
+                filtered.remove(entry.getKey());
             }
         }
         return filtered;
