@@ -16,6 +16,13 @@ setup:
   - server.wait_ticks: { ticks: 65 }
 
 cases:
+  - name: enchanting_table_event
+    steps:
+      - server.run_command: { command: "knot_test test_table_enchantment", save_as: table }
+      - assert:
+          expr: "table.success == true && table.result == 1"
+          message: "CAN_APPLY_AT_TABLE must fire once for Sharpness and allow a listener to exclude it"
+
   - name: tool_hooks_strippable_flattenable_and_till_soil
     steps:
       - server.run_command: { command: "knot_test reset" }

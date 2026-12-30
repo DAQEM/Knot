@@ -9,6 +9,7 @@ import com.daqem.knot.events.Event;
 import com.daqem.knot.events.EventFactory;
 import com.daqem.knot.events.EventPriority;
 import com.daqem.knot.events.EventResult;
+import com.daqem.knot.events.common.item.EnchantmentEvent;
 import com.daqem.knot.test.Test;
 import com.daqem.knot.test.event.TestEventTracker;
 import com.daqem.knot.test.menu.BoxOfSecretsMenu;
@@ -54,6 +55,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
@@ -99,6 +101,29 @@ public final class TestCommands {
         return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, container, level)
                 .map(recipe -> recipe.assemble(container, level.registryAccess()))
                 .orElse(ItemStack.EMPTY);
+    }
+
+    private static boolean offersSharpness(ItemStack stack) {
+        return EnchantmentHelper.getAvailableEnchantmentResults(1, stack, false).stream()
+                .anyMatch(entry -> entry.enchantment == Enchantments.SHARPNESS);
+    }
+
+    private static boolean testTableEnchantment() {
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        if (!offersSharpness(sword)) return false;
+
+        AtomicInteger calls = new AtomicInteger();
+        EnchantmentEvent.CanEnchant denySharpness = (enchantment, stack, original) -> {
+            if (stack != sword || enchantment != Enchantments.SHARPNESS) return EventResult.PASS;
+            calls.incrementAndGet();
+            return EventResult.INTERRUPT_FALSE;
+        };
+        Knot.Events.Enchantment.CAN_APPLY_AT_TABLE.register(denySharpness);
+        try {
+            return !offersSharpness(sword) && calls.get() == 1;
+        } finally {
+            Knot.Events.Enchantment.CAN_APPLY_AT_TABLE.unregister(denySharpness);
+        }
     }
 
     @FunctionalInterface
@@ -215,6 +240,12 @@ public final class TestCommands {
                                     String msg = "has_fuel=" + AbstractFurnaceBlockEntity.isFuel(stack) + " burn_time=" + burnTime;
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
                                     return burnTime;
+                                }))
+                        .then(Commands.literal("test_table_enchantment")
+                                .executes(ctx -> {
+                                    boolean ok = testTableEnchantment();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("table_enchantment=" + (ok ? "ok" : "failed")), false);
+                                    return ok ? 1 : 0;
                                 }))
                         .then(Commands.literal("test_nbt_recipe")
                                 .executes(ctx -> {
