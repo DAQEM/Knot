@@ -4,7 +4,7 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [23.6.0] - 2026-12-30
 
 ### Added
 - `RecipeViewer.Category#withClick`: a handler that runs on the client thread when the player left-clicks an entry's label in JEI or REI.
