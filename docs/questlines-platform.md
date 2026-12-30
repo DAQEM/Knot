@@ -55,6 +55,35 @@ Knot.Events.Server.DATA_SYNC.register((player, joined) ->
 `RELOAD_SYNC_PLAYERS` still fires once with the whole player list after
 `PlayerList#reloadResources`.
 
+## Server translations
+
+Use `com.daqem.knot.translation.ServerTranslations` for texts that the server
+owns, for example translations that come with a data pack. Register one source
+during common initialization. The supplier returns language code to key to
+text.
+
+```java
+ServerTranslations.register(API.getId("book"), () -> Book.current().languages());
+// After a change outside a resource reload:
+ServerTranslations.refresh(server);
+```
+
+Knot reads every source and sends it to each player on `DATA_SYNC`, so on join
+and after every reload. It only sends a source when the player's client lacks
+that version. `refresh(server)` sends changed sources to all online players.
+Return an immutable map, or a new map once the texts change. Knot keeps a copy
+of what it sent and compares by equality. Sources go out in parts of about
+512 KiB. Keys and texts longer than 32,767 characters are skipped with a
+warning. Clients without Knot are skipped.
+
+The client adds the texts while its language loads and reloads the language when
+a source changes. For the default language `en_us`, resource packs win, so a
+client resource pack can still override the server's English. For the selected
+language, the server's text wins over the English fallback of resource packs.
+An empty source removes its texts. Leaving the server drops all of them.
+`com.daqem.knot.client.translation.SyncedTranslations` has `has(key)` and
+`get(source)` for client code.
+
 ## World data and offline players
 
 Declare one key per namespaced file. Both classes are in
@@ -172,6 +201,33 @@ RecipeViewer.registerCategory(new RecipeViewer.Category(API.getId("rewards"),
 
 Register the exact screen class. The panel and drop rectangles use absolute
 GUI coordinates. A drop provides an item copy without inventory mutation.
+
+Both viewers answer lookups from a snapshot of the recipe supplier. The
+snapshot is taken when the viewer loads its plugins. Call
+`RecipeViewer.refresh(id)` on the client thread after the data behind a
+category changed, for example after a sync from the server. Later lookups and
+category lists use the new entries. A recipe screen that is already open keeps
+what it shows until it is opened again. `RecipeViewer.recipes(id)` returns the
+current snapshot. Lookups match inputs and outputs by item and ignore components.
+
+```java
+RecipeViewer.registerCategory(new RecipeViewer.Category(API.getId("rewards"),
+        Component.translatable("example.rewards"), () -> new ItemStack(Items.BOOK),
+        Rewards::entries).withClick(recipe -> Rewards.open(recipe.id())));
+Rewards.onSync(() -> RecipeViewer.refresh(API.getId("rewards")));
+```
+
+`withClick` runs the handler on the client thread after the player
+left-clicks the label of an entry. Clicks on the slots keep their usual
+viewer behavior. The handler runs once the viewer finished handling the
+input, so it may open another screen. Hovering the label shows the full text.
+
+JEI gets the entries from an `ISimpleRecipeManagerPlugin` and the click from an
+`IJeiInputHandler` added in `createRecipeExtras`. REI gets them from a
+`DynamicDisplayGenerator` and a left-click listener over the label. REI
+26.4.827's clickable label only reacts to the right mouse button, so Knot does
+not use it.
+
 `RecipeViewer.active()` reports the available adapter. From a click handler,
 call `RecipeViewer.openRecipes(stack)`. It returns false when no viewer is
 available. JEI takes precedence if both runtimes are active. JEI 32.3.0.7
@@ -185,6 +241,8 @@ For a game test use the command below, replacing `none` with `jei` or `rei`
 to exercise that viewer. JEI remains the default test mod runtime.
 The test looks up bedrock from a custom category, checks that the active adapter
 matches the requested viewer and verifies that a ghost drop copies the item.
+The `viewer_click_and_refresh` case adds an entry, refreshes the category, looks
+it up and clicks a label in a real JEI layout or REI widget list.
 The REI test adds REI and its dependencies only to the client. REI 26.4.827's
 own server plugin tries to load `LocalPlayer` during recipe registration,
 so keep that viewer on the client when running a dedicated server.
