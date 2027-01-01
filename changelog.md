@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [22.3.2] - 2027-01-01
+
+### Fixed
+- Fabric: `FabricPermissionsService.check(CommandSourceStack, ...)` now delegates through `Permissions.require(permissionNode, fallbackLevel).test(source)` and catches `Throwable` instead of `Exception`, preventing a `NoSuchMethodError` crash on player join when another mod bundles `fabric-permissions-api-v0` `0.7.0`.
+
 ## [22.3.1] - 2026-12-29
 
 ### Fixed
