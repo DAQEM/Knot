@@ -183,6 +183,74 @@ cases:
           message: "Sand must land at [4,4,0] and fire BlockEvent.FALLING_LAND"
       - server.world.set_block: { pos: [4, 4, 0], block: "minecraft:air" }
 
+  - name: multi_block_item_placement_fires_once_per_block
+    steps:
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.set_gamemode: { name: "alice", mode: "survival" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.world.fill: { from: [-1, 3, 1], to: [3, 3, 4], block: "minecraft:stone" }
+      - server.world.fill: { from: [-1, 4, 1], to: [3, 6, 4], block: "minecraft:air" }
+      - server.player.teleport: { name: "alice", pos: [0.5, 4.0, 0.5], yaw: 0.0, pitch: 42.0 }
+      - client.alice.input.look: { yaw: 0.0, pitch: 42.0 }
+      # 1. One use that places three blocks through BlockItem.place fires PLACE_BLOCK and PLACE_BLOCK_POST three
+      #    times. NeoForge reports the whole use as one EntityMultiPlaceEvent, so Knot has to split it.
+      - server.player.give: { name: "alice", item: "knot_test:test_row_placer", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [2, 4, 2], save_as: row_end }
+          expr: "row_end.block == 'minecraft:dirt'"
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "knot_test event_count place_block", save_as: row_place }
+      - server.run_command: { command: "knot_test event_count place_block_post", save_as: row_post }
+      - assert:
+          expr: "row_place.result == 3 && row_post.result == 3"
+          message: "Placing three blocks in one use must fire BlockEvent.PLACE_BLOCK and PLACE_BLOCK_POST once per block"
+      # 2. Cancelling PLACE_BLOCK keeps every block of the row from being placed.
+      - server.world.fill: { from: [-1, 4, 1], to: [3, 6, 4], block: "minecraft:air" }
+      - server.run_command: { command: "knot_test reset" }
+      - server.run_command: { command: "knot_test flag cancel_place_block true" }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - server.wait_ticks: { ticks: 10 }
+      - server.world.get_block: { pos: [0, 4, 2], save_as: row_a }
+      - server.world.get_block: { pos: [1, 4, 2], save_as: row_b }
+      - server.world.get_block: { pos: [2, 4, 2], save_as: row_c }
+      - server.run_command: { command: "knot_test event_count place_block", save_as: row_cancel }
+      - assert:
+          expr: "row_cancel.result >= 1 && row_a.block == 'minecraft:air' && row_b.block == 'minecraft:air' && row_c.block == 'minecraft:air'"
+          message: "A cancelled BlockEvent.PLACE_BLOCK must keep the row from being placed"
+      - server.run_command: { command: "knot_test flag cancel_place_block false" }
+      # The client predicted the cancelled row; set the blocks twice so it gets told they are air again.
+      - server.world.fill: { from: [-1, 4, 1], to: [3, 6, 4], block: "minecraft:glass" }
+      - server.wait_ticks: { ticks: 2 }
+      - server.world.fill: { from: [-1, 4, 1], to: [3, 6, 4], block: "minecraft:air" }
+      - server.wait_ticks: { ticks: 2 }
+      # 3. A bed places two blocks but is one placement, so it fires PLACE_BLOCK once on both loaders.
+      - server.run_command: { command: "knot_test reset" }
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:red_bed", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: { hold_ticks: 2 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 4, 2], save_as: bed_foot }
+          expr: "bed_foot.block == 'minecraft:red_bed'"
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "knot_test event_count place_block", save_as: bed_place }
+      - assert:
+          expr: "bed_place.result == 1"
+          message: "Placing a bed must fire BlockEvent.PLACE_BLOCK once"
+      - server.world.fill: { from: [-1, 4, 1], to: [3, 6, 4], block: "minecraft:air" }
+      - server.wait_ticks: { ticks: 2 }
+
   - name: farmland_trample_event_and_cancellation
     steps:
       - server.run_command: { command: "knot_test reset" }

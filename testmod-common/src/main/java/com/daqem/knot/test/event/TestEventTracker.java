@@ -93,6 +93,7 @@ public final class TestEventTracker {
             inc("place_block");
             return flag("cancel_place_block") ? EventResult.INTERRUPT_FALSE : EventResult.PASS;
         });
+        Knot.Events.Block.PLACE_BLOCK_POST.register((level, pos, state, placer) -> inc("place_block_post"));
         Knot.Events.Block.RIGHT_CLICK_BLOCK.register((stack, level, player, hand, state, pos) -> {
             if (!level.isClientSide()) {
                 inc("right_click_block");

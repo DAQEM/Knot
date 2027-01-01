@@ -4,6 +4,11 @@ All notable changes to Knot are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- NeoForge: `BlockEvent.PLACE_BLOCK`, `PLANT_CROP` and `PLACE_BLOCK_POST` fire once per block when one item use places several blocks through `BlockItem.place` (a builder's wand, a trowel), as on Fabric. NeoForge reports such a use as a single `EntityMultiPlaceEvent`, so Knot fired once for the whole use. A bed or a door still fires once.
+
 ## [23.6.0] - 2026-12-30
 
 ### Added
