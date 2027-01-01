@@ -20,8 +20,12 @@ public class FabricPermissionsService implements PermissionsService {
     public boolean check(CommandSourceStack source, String permissionNode, PermissionLevel fallbackLevel) {
         if (PERMISSIONS_API_LOADED) {
             try {
-                return me.lucko.fabric.api.permissions.v0.Permissions.check(source, permissionNode, fallbackLevel);
-            } catch (Exception t) {
+                // Use Permissions.require(...).test(source) instead of Permissions.check(CommandSourceStack, ...)
+                // because fabric-permissions-api 0.7.0 only defines check(SharedSuggestionProvider, ...) while
+                // 0.7.1+/0.7.2 added check(CommandSourceStack, ...); require(String, PermissionLevel) is binary-compatible
+                // across both 0.7.0 and 0.7.1+.
+                return me.lucko.fabric.api.permissions.v0.Permissions.require(permissionNode, fallbackLevel).test(source);
+            } catch (Throwable t) {
                 return source.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
             }
         }
@@ -38,7 +42,7 @@ public class FabricPermissionsService implements PermissionsService {
         if (PERMISSIONS_API_LOADED) {
             try {
                 return me.lucko.fabric.api.permissions.v0.Permissions.check(player, permissionNode, fallbackLevel);
-            } catch (Exception t) {
+            } catch (Throwable t) {
                 return player.permissions().hasPermission(new Permission.HasCommandLevel(fallbackLevel));
             }
         }
