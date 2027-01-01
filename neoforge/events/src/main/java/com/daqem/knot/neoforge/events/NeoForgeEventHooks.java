@@ -13,16 +13,19 @@ import com.daqem.knot.events.server.*;
 import com.daqem.knot.events.server.ServerLifecycleEvent;
 import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -261,34 +264,48 @@ public class NeoForgeEventHooks {
 
     @SubscribeEvent
     public static void onBlockPlace(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
-        EventResult result = BlockEvent.PLACE_BLOCK.invoker().onPlaceBlock(
-                (Level) event.getLevel(),
-                event.getPos(),
-                event.getState(),
-                event.getEntity()
-        );
-        if (result.cancelsEvent()) {
-            event.setCanceled(true);
+        Level level = (Level) event.getLevel();
+        Entity entity = event.getEntity();
+
+        // One item use that placed several block items (a builder's wand placing a row, say) arrives as a single
+        // EntityMultiPlaceEvent. Fire PLACE_BLOCK once per placed block, as Fabric does. A bed or a door is one
+        // placement, so it still fires once.
+        List<BlockItemPlacements.Placement> placements = List.of();
+        if (event instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent multi) {
+            placements = BlockItemPlacements.drain(multi.getReplacedBlockSnapshots());
         } else {
-            if (event.getState().getBlock() instanceof CropBlock) {
-                EventResult result1 = BlockEvent.PLANT_CROP.invoker().onPlantCrop(
-                        (Level) event.getLevel(),
-                        event.getPos(),
-                        event.getState(),
-                        event.getEntity() instanceof Player player ? player : null
-                );
-                if (result1.cancelsEvent()) {
-                    event.setCanceled(true);
-                }
-            }
-            if (!event.isCanceled()) {
-                BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(
-                        (Level) event.getLevel(),
-                        event.getPos(),
-                        event.getState(),
-                        event.getEntity()
-                );
+            BlockItemPlacements.clear();
+        }
+        if (placements.size() <= 1) {
+            placements = List.of(new BlockItemPlacements.Placement(event.getPos(), event.getState()));
+        }
+
+        for (BlockItemPlacements.Placement placement : placements) {
+            if (!firePlaceBlock(level, placement.pos(), placement.state(), entity)) {
+                // NeoForge reverts every block of this use when the event is cancelled.
+                event.setCanceled(true);
+                return;
             }
         }
+        if (event.isCanceled()) {
+            return;
+        }
+        for (BlockItemPlacements.Placement placement : placements) {
+            BlockEvent.PLACE_BLOCK_POST.invoker().onPlaceBlockPost(level, placement.pos(), placement.state(), entity);
+        }
+    }
+
+    /** Fires PLACE_BLOCK (and PLANT_CROP for crops) for one block; returns false when a listener cancels it. */
+    private static boolean firePlaceBlock(Level level, BlockPos pos, BlockState state, Entity entity) {
+        EventResult result = BlockEvent.PLACE_BLOCK.invoker().onPlaceBlock(level, pos, state, entity);
+        if (result.cancelsEvent()) {
+            return false;
+        }
+        if (state.getBlock() instanceof CropBlock) {
+            EventResult cropResult = BlockEvent.PLANT_CROP.invoker().onPlantCrop(level, pos, state,
+                    entity instanceof Player player ? player : null);
+            return !cropResult.cancelsEvent();
+        }
+        return true;
     }
 }
